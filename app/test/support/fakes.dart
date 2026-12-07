@@ -1,0 +1,196 @@
+import 'package:habit_tracker/domain/models.dart';
+import 'package:habit_tracker/domain/sync/conflict_resolution.dart';
+import 'package:habit_tracker/domain/sync/sync_ports.dart';
+
+DateTime t(int minutes) => DateTime.utc(2026, 1, 1, 0, minutes);
+
+Habit habit(String id,
+        {String name = 'Read',
+        int updated = 0,
+        SyncStatus status = SyncStatus.pending,
+        DateTime? deletedAt}) =>
+    Habit(
+      id: id,
+      name: name,
+      createdAt: t(0),
+      updatedAt: t(updated),
+      deletedAt: deletedAt,
+      syncStatus: status,
+    );
+
+HabitLog log(String id, String habitId,
+        {bool completed = true,
+        int updated = 0,
+        SyncStatus status = SyncStatus.pending}) =>
+    HabitLog(
+      id: id,
+      habitId: habitId,
+      date: '2026-01-01',
+      completed: completed,
+      updatedAt: t(updated),
+      syncStatus: status,
+    );
+
+/// In-memory stand-in for the Drift store; uses the same [resolveLww].
+class InMemoryStore implements SyncLocalStore {
+  final habits = <String, Habit>{};
+  final logs = <String, HabitLog>{};
+
+  @override
+  Future<List<Habit>> pendingHabits() async => (habits.values
+          .where((h) => h.syncStatus == SyncStatus.pending)
+          .toList()
+        ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt)));
+
+  @override
+  Future<List<HabitLog>> pendingLogs() async => (logs.values
+          .where((l) => l.syncStatus == SyncStatus.pending)
+          .toList()
+        ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt)));
+
+  @override
+  Future<void> markSynced(
+      {List<Habit> habits = const [], List<HabitLog> logs = const []}) async {
+    for (final h in habits) {
+      final cur = this.habits[h.id];
+      if (cur != null && cur.updatedAt == h.updatedAt) {
+        this.habits[h.id] = cur.copyWith(syncStatus: SyncStatus.synced);
+      }
+    }
+    for (final l in logs) {
+      final cur = this.logs[l.id];
+      if (cur != null && cur.updatedAt == l.updatedAt) {
+        this.logs[l.id] = cur.copyWith(syncStatus: SyncStatus.synced);
+      }
+    }
+  }
+
+  @override
+  Future<int> applyRemote(
+      {List<Habit> habits = const [], List<HabitLog> logs = const []}) async {
+    var overwritten = 0;
+    for (final r in habits) {
+      final res = resolveLww(local: this.habits[r.id], remote: r);
+      if (res == Resolution.keepLocal) continue;
+      if (res == Resolution.takeRemoteAsConflict) overwritten++;
+      this.habits[r.id] = r.copyWith(
+          syncStatus: res == Resolution.takeRemoteAsConflict
+              ? SyncStatus.conflict
+              : SyncStatus.synced);
+    }
+    for (final r in logs) {
+      final res = resolveLww(local: this.logs[r.id], remote: r);
+      if (res == Resolution.keepLocal) continue;
+      if (res == Resolution.takeRemoteAsConflict) overwritten++;
+      this.logs[r.id] = r.copyWith(
+          syncStatus: res == Resolution.takeRemoteAsConflict
+              ? SyncStatus.conflict
+              : SyncStatus.synced);
+    }
+    return overwritten;
+  }
+}
+
+class MemoryCursor implements SyncCursorStore {
+  DateTime? value;
+  @override
+  Future<DateTime?> read() async => value;
+  @override
+  Future<void> write(DateTime cursor) async => value = cursor;
+}
+
+/// Mirrors the FastAPI server's rules (LWW push, server-time pull cursor).
+class FakeServer implements SyncRemote {
+  final habits = <String, Habit>{};
+  final logs = <String, HabitLog>{};
+  final _modified = <String, int>{};
+  var _clock = 0;
+
+  /// Optional hook run at the start of each push (e.g. to simulate a local
+  /// edit made while the request is in flight).
+  void Function()? onPush;
+  Object? failNextPush;
+  Object? failNextPull;
+  final pushLog = <PushRequest>[];
+
+  /// Put a record on the server as if another device had pushed it.
+  void seedHabit(Habit h) {
+    habits[h.id] = h.copyWith(syncStatus: SyncStatus.synced);
+    _modified['h${h.id}'] = ++_clock;
+  }
+
+  DateTime _stamp(int n) => DateTime.utc(2030).add(Duration(microseconds: n));
+
+  @override
+  Future<PushResponse> push(PushRequest r) async {
+    onPush?.call();
+    if (failNextPush != null) {
+      final e = failNextPush!;
+      failNextPush = null;
+      throw e;
+    }
+    pushLog.add(r);
+    final appliedH = <String>{}, appliedL = <String>{}, rejected = <String>{};
+    final cH = <Habit>[], cL = <HabitLog>[];
+    for (final h in r.habits) {
+      final cur = habits[h.id];
+      if (cur == null || h.updatedAt.isAfter(cur.updatedAt)) {
+        habits[h.id] = h.copyWith(syncStatus: SyncStatus.synced);
+        _modified['h${h.id}'] = ++_clock;
+        appliedH.add(h.id);
+      } else if (cur.sameContentAs(h)) {
+        appliedH.add(h.id);
+      } else {
+        cH.add(cur);
+      }
+    }
+    for (final l in r.logs) {
+      if (!habits.containsKey(l.habitId)) {
+        rejected.add(l.id);
+        continue;
+      }
+      final cur = logs[l.id];
+      if (cur == null || l.updatedAt.isAfter(cur.updatedAt)) {
+        logs[l.id] = l.copyWith(syncStatus: SyncStatus.synced);
+        _modified['l${l.id}'] = ++_clock;
+        appliedL.add(l.id);
+      } else if (cur.sameContentAs(l)) {
+        appliedL.add(l.id);
+      } else {
+        cL.add(cur);
+      }
+    }
+    return PushResponse(
+        appliedHabits: appliedH,
+        appliedLogs: appliedL,
+        conflictHabits: cH,
+        conflictLogs: cL,
+        rejected: rejected);
+  }
+
+  var pullCount = 0;
+
+  @override
+  Future<PullResponse> pull(DateTime? since) async {
+    pullCount++;
+    if (failNextPull != null) {
+      final e = failNextPull!;
+      failNextPull = null;
+      throw e;
+    }
+    final s = since == null ? 0 : since.difference(_stamp(0)).inMicroseconds;
+    final hs = habits.values.where((h) => _modified['h${h.id}']! > s).toList();
+    final ls = logs.values.where((l) => _modified['l${l.id}']! > s).toList();
+    final stamps = [
+      ...hs.map((h) => _modified['h${h.id}']!),
+      ...ls.map((l) => _modified['l${l.id}']!),
+    ];
+    return PullResponse(
+      habits: hs,
+      logs: ls,
+      serverTime: stamps.isEmpty
+          ? since
+          : _stamp(stamps.reduce((a, b) => a > b ? a : b)),
+    );
+  }
+}
