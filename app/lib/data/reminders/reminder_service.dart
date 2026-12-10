@@ -134,6 +134,7 @@ class ReminderService {
 
   /// Asks for the Android 13+ notification permission. Returns whether granted.
   Future<bool> requestPermission() async {
+    if (kIsWeb) return false;
     await init();
     final android = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
@@ -142,6 +143,7 @@ class ReminderService {
 
   Future<void> set(String habitId, String habitName, int hour, int minute,
       {String body = 'Time for your habit'}) async {
+    if (kIsWeb) return;
     await init();
     await _prefs.setString('$_prefix$habitId', formatTime(hour, minute));
     await _schedule(habitId, habitName, hour, minute, body);
@@ -149,6 +151,7 @@ class ReminderService {
 
   Future<void> clear(String habitId) async {
     await _prefs.remove('$_prefix$habitId');
+    if (kIsWeb) return;
     if (!_ready) await init();
     await _plugin.cancel(id: notificationIdFor(habitId));
   }
@@ -157,6 +160,7 @@ class ReminderService {
   /// removes reminders whose habit no longer exists or is archived.
   Future<void> restore(Map<String, String> activeHabitNames,
       {String body = 'Time for your habit'}) async {
+    if (kIsWeb) return;
     await init();
     for (final e in all().entries) {
       final name = activeHabitNames[e.key];

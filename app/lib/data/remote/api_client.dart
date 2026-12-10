@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -197,8 +196,6 @@ class ApiClient implements SyncRemote {
   Future<http.Response> _send(Future<http.Response> Function() call) async {
     try {
       return await call().timeout(timeout);
-    } on SocketException catch (e) {
-      throw NetworkSyncException(e.message);
     } on http.ClientException catch (e) {
       throw NetworkSyncException(e.message);
     } on TimeoutException {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:local_auth/local_auth.dart';
 import 'dart:io';
 
@@ -143,6 +144,15 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 
   Future<void> _share(String name, String mime, String content) async {
+    if (kIsWeb) {
+      // No file sharing in a browser: copy so it can be pasted anywhere.
+      await Clipboard.setData(ClipboardData(text: content));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Copied to the clipboard.')));
+      }
+      return;
+    }
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/$name');
     await file.writeAsString(content);
@@ -254,6 +264,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
         ]),
         const SizedBox(height: 12),
+        if (!kIsWeb)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('App lock'),

@@ -12,8 +12,18 @@ class SessionStore {
 
   static const _refreshKey = 'jwt_refresh';
 
-  Future<String?> readToken() => _storage.read(key: _key);
-  Future<String?> readRefreshToken() => _storage.read(key: _refreshKey);
+  // Browsers without HTTPS have no WebCrypto, so secure storage can throw.
+  // Reads then behave as "signed out" instead of crashing the app.
+  Future<String?> _read(String k) async {
+    try {
+      return await _storage.read(key: k);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String?> readToken() => _read(_key);
+  Future<String?> readRefreshToken() => _read(_refreshKey);
   Future<void> saveToken(String t) => _storage.write(key: _key, value: t);
   Future<void> saveTokens(String access, String? refresh) async {
     await _storage.write(key: _key, value: access);
@@ -21,8 +31,10 @@ class SessionStore {
   }
 
   Future<void> clear() async {
-    await _storage.delete(key: _key);
-    await _storage.delete(key: _refreshKey);
+    try {
+      await _storage.delete(key: _key);
+      await _storage.delete(key: _refreshKey);
+    } catch (_) {}
   }
 }
 

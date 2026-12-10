@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -387,6 +388,7 @@ class _HabitFormScreenState extends ConsumerState<HabitFormScreen> {
                   icon: const Icon(Icons.add)),
             ]),
           ],
+          if (!kIsWeb) ...[
           const SizedBox(height: 16),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -415,6 +417,7 @@ class _HabitFormScreenState extends ConsumerState<HabitFormScreen> {
                 child: Text(l.changeTime),
               ),
             ),
+          ],
           const SizedBox(height: 8),
           Text(l.colour, style: theme.textTheme.titleSmall),
           const SizedBox(height: 12),

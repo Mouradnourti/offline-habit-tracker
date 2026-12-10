@@ -11,7 +11,15 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
   /// On-device database file.
-  AppDatabase.onDevice() : super(driftDatabase(name: 'habit_tracker'));
+  AppDatabase.onDevice()
+      : super(driftDatabase(
+          name: 'habit_tracker',
+          // Web: sqlite compiled to WebAssembly, stored in the browser (IndexedDB/OPFS).
+          web: DriftWebOptions(
+            sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+            driftWorker: Uri.parse('drift_worker.js'),
+          ),
+        ));
 
   @override
   int get schemaVersion => 4;
