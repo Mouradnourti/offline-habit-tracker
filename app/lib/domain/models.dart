@@ -384,3 +384,121 @@ class Goal implements SyncRecord {
         syncStatus: SyncStatus.synced,
       );
 }
+
+/// A flashcard with its spaced-repetition state. Synced like any other record.
+class Flashcard implements SyncRecord {
+  const Flashcard({
+    required this.id,
+    this.deck = '',
+    required this.front,
+    required this.back,
+    this.ease = 250,
+    this.intervalDays = 0,
+    this.reps = 0,
+    this.lapses = 0,
+    required this.due,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.syncStatus = SyncStatus.pending,
+  });
+
+  @override
+  final String id;
+
+  /// Subject / deck name; empty means "no deck".
+  final String deck;
+  final String front;
+  final String back;
+  final int ease;
+  final int intervalDays;
+  final int reps;
+  final int lapses;
+
+  /// Next review day 'yyyy-MM-dd' (no time zone).
+  final String due;
+  final DateTime createdAt;
+  @override
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  @override
+  final SyncStatus syncStatus;
+
+  bool get isDeleted => deletedAt != null;
+
+  Flashcard copyWith({
+    String? deck,
+    String? front,
+    String? back,
+    int? ease,
+    int? intervalDays,
+    int? reps,
+    int? lapses,
+    String? due,
+    DateTime? updatedAt,
+    DateTime? deletedAt,
+    SyncStatus? syncStatus,
+  }) =>
+      Flashcard(
+        id: id,
+        deck: deck ?? this.deck,
+        front: front ?? this.front,
+        back: back ?? this.back,
+        ease: ease ?? this.ease,
+        intervalDays: intervalDays ?? this.intervalDays,
+        reps: reps ?? this.reps,
+        lapses: lapses ?? this.lapses,
+        due: due ?? this.due,
+        createdAt: createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt ?? this.deletedAt,
+        syncStatus: syncStatus ?? this.syncStatus,
+      );
+
+  @override
+  bool sameContentAs(SyncRecord other) =>
+      other is Flashcard &&
+      other.id == id &&
+      other.deck == deck &&
+      other.front == front &&
+      other.back == back &&
+      other.ease == ease &&
+      other.intervalDays == intervalDays &&
+      other.reps == reps &&
+      other.lapses == lapses &&
+      other.due == due &&
+      other.createdAt == createdAt &&
+      other.updatedAt == updatedAt &&
+      other.deletedAt == deletedAt;
+
+  Map<String, Object?> toWire() => {
+        'id': id,
+        'deck': deck,
+        'front': front,
+        'back': back,
+        'ease': ease,
+        'interval_days': intervalDays,
+        'reps': reps,
+        'lapses': lapses,
+        'due': due,
+        'created_at': createdAt.toUtc().toIso8601String(),
+        'updated_at': updatedAt.toUtc().toIso8601String(),
+        'deleted_at': deletedAt?.toUtc().toIso8601String(),
+      };
+
+  factory Flashcard.fromWire(Map<String, dynamic> j) => Flashcard(
+        id: j['id'] as String,
+        deck: (j['deck'] as String?) ?? '',
+        front: j['front'] as String,
+        back: j['back'] as String,
+        ease: (j['ease'] as num?)?.toInt() ?? 250,
+        intervalDays: (j['interval_days'] as num?)?.toInt() ?? 0,
+        reps: (j['reps'] as num?)?.toInt() ?? 0,
+        lapses: (j['lapses'] as num?)?.toInt() ?? 0,
+        due: j['due'] as String,
+        createdAt: _parseUtc(j['created_at'])!,
+        updatedAt: _parseUtc(j['updated_at'])!,
+        deletedAt: _parseUtc(j['deleted_at']),
+        syncStatus: SyncStatus.synced,
+      );
+}

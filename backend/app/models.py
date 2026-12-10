@@ -101,3 +101,26 @@ class Goal(Base):
     server_modified_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     __table_args__ = (Index("ix_goals_user_cursor", "user_id", "server_modified_at"),)
+
+
+class Card(Base):
+    """A flashcard with its spaced-repetition state."""
+
+    __tablename__ = "cards"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)  # client-generated
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    deck: Mapped[str] = mapped_column(String(64), default="")
+    front: Mapped[str] = mapped_column(Text)
+    back: Mapped[str] = mapped_column(Text)
+    ease: Mapped[int] = mapped_column(default=250)
+    interval_days: Mapped[int] = mapped_column(default=0)
+    reps: Mapped[int] = mapped_column(default=0)
+    lapses: Mapped[int] = mapped_column(default=0)
+    due: Mapped[date] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    server_modified_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+    __table_args__ = (Index("ix_cards_user_cursor", "user_id", "server_modified_at"),)

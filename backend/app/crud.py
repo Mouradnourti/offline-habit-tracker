@@ -15,6 +15,10 @@ LOG_FIELDS = ("habit_id", "date", "completed", "note", "value", "skipped", "upda
 GOAL_FIELDS = (
     "habit_id", "title", "unit", "target_value", "deadline", "created_at", "updated_at", "deleted_at",
 )
+CARD_FIELDS = (
+    "deck", "front", "back", "ease", "interval_days", "reps", "lapses", "due",
+    "created_at", "updated_at", "deleted_at",
+)
 
 
 # ---- users ----
@@ -35,7 +39,7 @@ def create_user(db: Session, email: str, password_hash: str) -> models.User:
 
 def delete_user_and_data(db: Session, user_id: uuid.UUID) -> None:
     """Children first (goals/logs reference habits)."""
-    for model in (models.Goal, models.HabitLog, models.Habit):
+    for model in (models.Card, models.Goal, models.HabitLog, models.Habit):
         db.execute(delete(model).where(model.user_id == user_id))
     db.execute(delete(models.User).where(models.User.id == user_id))
     db.commit()
@@ -102,6 +106,10 @@ def apply_push(db: Session, user_id: uuid.UUID, req: schemas.PushRequest) -> sch
         if not _apply_lww(db, models.Goal, GOAL_FIELDS, user_id, goal,
                           resp.applied_goals, resp.conflicts.goals, schemas.GoalRecord):
             resp.rejected.append(goal.id)
+    for card in req.cards:
+        if not _apply_lww(db, models.Card, CARD_FIELDS, user_id, card,
+                          resp.applied_cards, resp.conflicts.cards, schemas.CardRecord):
+            resp.rejected.append(card.id)
     db.commit()
     return resp
 
@@ -114,10 +122,12 @@ def pull_changes(db: Session, user_id: uuid.UUID, since: datetime | None) -> sch
         return list(db.scalars(stmt.order_by(model.server_modified_at)))
 
     habits, logs, goals = q(models.Habit), q(models.HabitLog), q(models.Goal)
-    stamps = [r.server_modified_at for r in habits + logs + goals]
+    cards = q(models.Card)
+    stamps = [r.server_modified_at for r in habits + logs + goals + cards]
     return schemas.PullResponse(
         habits=[schemas.HabitRecord.model_validate(h) for h in habits],
         logs=[schemas.HabitLogRecord.model_validate(l) for l in logs],
         goals=[schemas.GoalRecord.model_validate(g) for g in goals],
+        cards=[schemas.CardRecord.model_validate(c) for c in cards],
         server_time=max(stamps) if stamps else since,
     )

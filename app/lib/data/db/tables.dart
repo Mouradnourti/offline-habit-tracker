@@ -76,3 +76,23 @@ class Goals extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+@DataClassName('CardRow')
+class Cards extends Table {
+  TextColumn get id => text()();
+  TextColumn get deck => text().withDefault(const Constant(''))();
+  TextColumn get front => text()();
+  TextColumn get back => text()();
+  IntColumn get ease => integer().withDefault(const Constant(250))();
+  IntColumn get intervalDays => integer().withDefault(const Constant(0))();
+  IntColumn get reps => integer().withDefault(const Constant(0))();
+  IntColumn get lapses => integer().withDefault(const Constant(0))();
+  TextColumn get due => text()(); // 'yyyy-MM-dd'
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  IntColumn get syncStatus => intEnum<SyncStatus>()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

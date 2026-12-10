@@ -40,10 +40,20 @@ class LocalSyncStore implements SyncLocalStore {
   }
 
   @override
+  Future<List<Flashcard>> pendingCards() async {
+    final rows = await (_db.select(_db.cards)
+          ..where((c) => c.syncStatus.equals(SyncStatus.pending.index))
+          ..orderBy([(c) => OrderingTerm.asc(c.updatedAt)]))
+        .get();
+    return rows.map((r) => r.toDomain()).toList();
+  }
+
+  @override
   Future<void> markSynced({
     List<Habit> habits = const [],
     List<HabitLog> logs = const [],
     List<Goal> goals = const [],
+    List<Flashcard> cards = const [],
   }) =>
       _db.transaction(() async {
         for (final h in habits) {
@@ -66,6 +76,12 @@ class LocalSyncStore implements SyncLocalStore {
                     r.id.equals(g.id) & r.updatedAt.equals(g.updatedAt.toUtc())))
               .write(const GoalsCompanion(syncStatus: Value(SyncStatus.synced)));
         }
+        for (final c in cards) {
+          await (_db.update(_db.cards)
+                ..where((r) =>
+                    r.id.equals(c.id) & r.updatedAt.equals(c.updatedAt.toUtc())))
+              .write(const CardsCompanion(syncStatus: Value(SyncStatus.synced)));
+        }
       });
 
   @override
@@ -73,6 +89,7 @@ class LocalSyncStore implements SyncLocalStore {
     List<Habit> habits = const [],
     List<HabitLog> logs = const [],
     List<Goal> goals = const [],
+    List<Flashcard> cards = const [],
   }) =>
       _db.transaction(() async {
         var overwritten = 0;
@@ -126,6 +143,19 @@ class LocalSyncStore implements SyncLocalStore {
               res == Resolution.takeRemoteAsConflict
                   ? SyncStatus.conflict
                   : SyncStatus.synced));
+        }
+        // Cards: last-write-wins like everything else, but a losing local review
+        // is simply replaced (no restore screen; review state isn't worth one).
+        for (final remote in cards) {
+          final row = await (_db.select(_db.cards)
+                ..where((c) => c.id.equals(remote.id)))
+              .getSingleOrNull();
+          final res = resolveLww(local: row?.toDomain(), remote: remote);
+          if (res == Resolution.keepLocal) continue;
+          if (res == Resolution.takeRemoteAsConflict) overwritten++;
+          await _db
+              .into(_db.cards)
+              .insertOnConflictUpdate(remote.toCompanion(SyncStatus.synced));
         }
         return overwritten;
       });

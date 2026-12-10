@@ -93,7 +93,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     try {
       final r = await repo.importBackup(json);
       messenger.showSnackBar(SnackBar(
-          content: Text('Restored ${r.habits} habits and ${r.logs} entries.')));
+          content: Text('Restored ${r.habits} habits, ${r.logs} entries, '
+              '${r.goals} goals and ${r.cards} cards.')));
     } on FormatException catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     }

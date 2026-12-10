@@ -5,6 +5,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../domain/mood.dart';
 import '../../domain/models.dart';
+import '../../domain/srs.dart';
+import '../../domain/stats.dart' show dateKey;
 import '../db/app_database.dart';
 
 const _logNamespace = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'; // Namespace.url
@@ -29,7 +31,7 @@ class HabitRepository {
   /// Restores an export made by the app. Existing ids are never overwritten
   /// (the device copy wins); new rows are stored as pending so they sync.
   /// Throws [FormatException] on anything that is not a valid backup.
-  Future<({int habits, int logs})> importBackup(String json) async {
+  Future<({int habits, int logs, int goals, int cards})> importBackup(String json) async {
     final Object? root;
     try {
       root = jsonDecode(json);
@@ -47,7 +49,16 @@ class HabitRepository {
       for (final l in root['logs'] as List)
         HabitLog.fromWire((l as Map).cast<String, dynamic>())
     ];
-    var nh = 0, nl = 0;
+    // Goals (incl. exams) and cards are optional so older backups still load.
+    final goals = [
+      for (final g in (root['goals'] as List? ?? const []))
+        Goal.fromWire((g as Map).cast<String, dynamic>())
+    ];
+    final cards = [
+      for (final c in (root['cards'] as List? ?? const []))
+        Flashcard.fromWire((c as Map).cast<String, dynamic>())
+    ];
+    var nh = 0, nl = 0, ng = 0, nc = 0;
     await _db.transaction(() async {
       for (final h in habits) {
         final have = await (_db.select(_db.habits)
@@ -65,8 +76,24 @@ class HabitRepository {
         await _db.into(_db.habitLogs).insert(l.toCompanion(SyncStatus.pending));
         nl++;
       }
+      for (final g in goals) {
+        final have = await (_db.select(_db.goals)
+              ..where((r) => r.id.equals(g.id)))
+            .getSingleOrNull();
+        if (have != null) continue;
+        await _db.into(_db.goals).insert(g.toCompanion(SyncStatus.pending));
+        ng++;
+      }
+      for (final c in cards) {
+        final have = await (_db.select(_db.cards)
+              ..where((r) => r.id.equals(c.id)))
+            .getSingleOrNull();
+        if (have != null) continue;
+        await _db.into(_db.cards).insert(c.toCompanion(SyncStatus.pending));
+        nc++;
+      }
     });
-    return (habits: nh, logs: nl);
+    return (habits: nh, logs: nl, goals: ng, cards: nc);
   }
 
   // ---- reads (reactive) ----
@@ -111,13 +138,15 @@ class HabitRepository {
       .customSelect(
         'SELECT (SELECT COUNT(*) FROM habits WHERE sync_status = ?) + '
         '(SELECT COUNT(*) FROM habit_logs WHERE sync_status = ?) + '
-        '(SELECT COUNT(*) FROM goals WHERE sync_status = ?) AS c',
+        '(SELECT COUNT(*) FROM goals WHERE sync_status = ?) + '
+        '(SELECT COUNT(*) FROM cards WHERE sync_status = ?) AS c',
         variables: [
           Variable.withInt(SyncStatus.pending.index),
           Variable.withInt(SyncStatus.pending.index),
           Variable.withInt(SyncStatus.pending.index),
+          Variable.withInt(SyncStatus.pending.index),
         ],
-        readsFrom: {_db.habits, _db.habitLogs, _db.goals},
+        readsFrom: {_db.habits, _db.habitLogs, _db.goals, _db.cards},
       )
       .watchSingle()
       .map((r) => r.read<int>('c'));
@@ -394,6 +423,79 @@ class HabitRepository {
             deletedAt: Value(now),
             updatedAt: Value(now),
             syncStatus: const Value(SyncStatus.pending)));
+  }
+
+  // ---- flashcards ----
+
+  Stream<List<Flashcard>> watchCards() {
+    final q = _db.select(_db.cards)
+      ..where((c) => c.deletedAt.isNull())
+      ..orderBy([(c) => OrderingTerm.asc(c.createdAt)]);
+    return q.watch().map((rows) => rows.map((r) => r.toDomain()).toList());
+  }
+
+  Future<Flashcard> createCard({
+    required String front,
+    required String back,
+    String deck = '',
+  }) async {
+    final now = _now();
+    final card = Flashcard(
+      id: const Uuid().v4(),
+      deck: deck.trim(),
+      front: front.trim(),
+      back: back.trim(),
+      due: dateKey(now.toLocal()),
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _db.into(_db.cards).insert(card.toCompanion(SyncStatus.pending));
+    return card;
+  }
+
+  Future<void> updateCard(Flashcard card) =>
+      (_db.update(_db.cards)..where((c) => c.id.equals(card.id))).write(card
+          .copyWith(
+              deck: card.deck.trim(),
+              front: card.front.trim(),
+              back: card.back.trim(),
+              updatedAt: _now())
+          .toCompanion(SyncStatus.pending));
+
+  Future<void> deleteCard(String id) {
+    final now = _now();
+    return (_db.update(_db.cards)..where((c) => c.id.equals(id))).write(
+        CardsCompanion(
+            deletedAt: Value(now),
+            updatedAt: Value(now),
+            syncStatus: const Value(SyncStatus.pending)));
+  }
+
+  /// Records an answer and moves the card's next review date.
+  Future<void> reviewCard(String id, Grade grade, {String? today}) async {
+    final row =
+        await (_db.select(_db.cards)..where((c) => c.id.equals(id))).getSingleOrNull();
+    if (row == null || row.deletedAt != null) return;
+    final card = row.toDomain();
+    final next = schedule(
+      CardSchedule(
+          ease: card.ease,
+          intervalDays: card.intervalDays,
+          reps: card.reps,
+          lapses: card.lapses,
+          due: card.due),
+      grade,
+      today ?? dateKey(_now().toLocal()),
+    );
+    await (_db.update(_db.cards)..where((c) => c.id.equals(id))).write(card
+        .copyWith(
+            ease: next.ease,
+            intervalDays: next.intervalDays,
+            reps: next.reps,
+            lapses: next.lapses,
+            due: next.due,
+            updatedAt: _now())
+        .toCompanion(SyncStatus.pending));
   }
 
   /// Create or update the log for [habitId] on [date] ('yyyy-MM-dd').

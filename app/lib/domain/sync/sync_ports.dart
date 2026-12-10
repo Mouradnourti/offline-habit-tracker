@@ -16,10 +16,14 @@ class AuthSyncException implements Exception {
 
 class PushRequest {
   PushRequest(
-      {this.habits = const [], this.logs = const [], this.goals = const []});
+      {this.habits = const [],
+      this.logs = const [],
+      this.goals = const [],
+      this.cards = const []});
   final List<Habit> habits;
   final List<HabitLog> logs;
   final List<Goal> goals;
+  final List<Flashcard> cards;
 }
 
 class PushResponse {
@@ -27,19 +31,23 @@ class PushResponse {
     this.appliedHabits = const {},
     this.appliedLogs = const {},
     this.appliedGoals = const {},
+    this.appliedCards = const {},
     this.conflictHabits = const [],
     this.conflictLogs = const [],
     this.conflictGoals = const [],
+    this.conflictCards = const [],
     this.rejected = const {},
   });
   final Set<String> appliedHabits;
   final Set<String> appliedLogs;
   final Set<String> appliedGoals;
+  final Set<String> appliedCards;
 
   /// Server versions that beat ours.
   final List<Habit> conflictHabits;
   final List<HabitLog> conflictLogs;
   final List<Goal> conflictGoals;
+  final List<Flashcard> conflictCards;
   final Set<String> rejected;
 }
 
@@ -48,10 +56,12 @@ class PullResponse {
       {this.habits = const [],
       this.logs = const [],
       this.goals = const [],
+      this.cards = const [],
       this.serverTime});
   final List<Habit> habits;
   final List<HabitLog> logs;
   final List<Goal> goals;
+  final List<Flashcard> cards;
 
   /// New cursor; null if the server had nothing and we had no cursor.
   final DateTime? serverTime;
@@ -69,6 +79,7 @@ abstract interface class SyncLocalStore {
   Future<List<Habit>> pendingHabits();
   Future<List<HabitLog>> pendingLogs();
   Future<List<Goal>> pendingGoals();
+  Future<List<Flashcard>> pendingCards();
 
   /// Marks rows synced **only if** their `updatedAt` still equals the pushed
   /// one, so an edit made while the push was in flight stays pending.
@@ -76,6 +87,7 @@ abstract interface class SyncLocalStore {
     List<Habit> habits = const [],
     List<HabitLog> logs = const [],
     List<Goal> goals = const [],
+    List<Flashcard> cards = const [],
   });
 
   /// Applies server records atomically using [resolveLww]. Returns how many
@@ -84,6 +96,7 @@ abstract interface class SyncLocalStore {
     List<Habit> habits = const [],
     List<HabitLog> logs = const [],
     List<Goal> goals = const [],
+    List<Flashcard> cards = const [],
   });
 }
 

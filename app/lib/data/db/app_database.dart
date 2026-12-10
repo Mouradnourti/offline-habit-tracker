@@ -6,7 +6,7 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Habits, HabitLogs, ConflictBackups, Goals])
+@DriftDatabase(tables: [Habits, HabitLogs, ConflictBackups, Goals, Cards])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -22,7 +22,7 @@ class AppDatabase extends _$AppDatabase {
         ));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -41,6 +41,7 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(goals);
           }
           if (from < 4) await m.addColumn(habits, habits.afterHabitId);
+          if (from < 5) await m.createTable(cards);
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -147,6 +148,42 @@ extension GoalX on Goal {
         unit: Value(unit),
         targetValue: Value(targetValue),
         deadline: Value(deadline),
+        createdAt: Value(createdAt.toUtc()),
+        updatedAt: Value(updatedAt.toUtc()),
+        deletedAt: Value(deletedAt?.toUtc()),
+        syncStatus: Value(status ?? syncStatus),
+      );
+}
+
+extension CardRowX on CardRow {
+  Flashcard toDomain() => Flashcard(
+        id: id,
+        deck: deck,
+        front: front,
+        back: back,
+        ease: ease,
+        intervalDays: intervalDays,
+        reps: reps,
+        lapses: lapses,
+        due: due,
+        createdAt: createdAt.toUtc(),
+        updatedAt: updatedAt.toUtc(),
+        deletedAt: deletedAt?.toUtc(),
+        syncStatus: syncStatus,
+      );
+}
+
+extension FlashcardX on Flashcard {
+  CardsCompanion toCompanion([SyncStatus? status]) => CardsCompanion(
+        id: Value(id),
+        deck: Value(deck),
+        front: Value(front),
+        back: Value(back),
+        ease: Value(ease),
+        intervalDays: Value(intervalDays),
+        reps: Value(reps),
+        lapses: Value(lapses),
+        due: Value(due),
         createdAt: Value(createdAt.toUtc()),
         updatedAt: Value(updatedAt.toUtc()),
         deletedAt: Value(deletedAt?.toUtc()),

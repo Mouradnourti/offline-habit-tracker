@@ -12,6 +12,7 @@ import '../data/reminders/reminder_service.dart';
 import '../data/repositories/conflict_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../data/repositories/local_sync_store.dart';
+import '../domain/planner.dart';
 import '../domain/level.dart';
 import '../domain/mood.dart';
 import '../domain/models.dart';
@@ -216,8 +217,11 @@ class GoalProgress {
   bool get reached => progress >= goal.targetValue;
 }
 
+/// Goals as shown on the Goals tab (exams live in the study planner instead).
 final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
-  final goals = ref.watch(goalsProvider).value ?? const [];
+  final goals = (ref.watch(goalsProvider).value ?? const [])
+      .where((g) => g.unit != examUnit)
+      .toList();
   final logs = ref.watch(logsProvider).value ?? const [];
   final habits = ref.watch(habitsProvider).value ?? const [];
   final measured = {for (final h in habits) h.id: h.isMeasured};
@@ -238,6 +242,62 @@ final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
             since: dateKey(DateTime(c.year, c.month, c.day)));
       }()),
   ];
+});
+
+// ---- study planner and flashcards ----
+
+class ExamEntry {
+  ExamEntry(this.goal, this.plan, this.habit);
+  final Goal goal;
+  final ExamPlan plan;
+  final Habit? habit;
+}
+
+/// Exams (goals with unit 'exam'), soonest first, with their daily plan.
+final examsProvider = Provider<List<ExamEntry>>((ref) {
+  final goals = (ref.watch(goalsProvider).value ?? const [])
+      .where((g) => g.unit == examUnit && g.deadline != null)
+      .toList();
+  final logs = ref.watch(logsProvider).value ?? const [];
+  final habits = {
+    for (final h in ref.watch(habitsProvider).value ?? const <Habit>[]) h.id: h
+  };
+  final today = dateKey(DateTime.now());
+  final out = [
+    for (final g in goals)
+      () {
+        final c = g.createdAt.toLocal();
+        final start = dateKey(DateTime(c.year, c.month, c.day));
+        var done = 0;
+        for (final l in logs) {
+          if (l.habitId != g.habitId || l.skipped || l.deletedAt != null) continue;
+          if (l.date.compareTo(start) >= 0) done += l.value;
+        }
+        return ExamEntry(
+            g,
+            examPlan(
+                totalMinutes: g.targetValue,
+                doneMinutes: done,
+                startDay: start,
+                examDay: g.deadline!,
+                today: today),
+            habits[g.habitId]);
+      }()
+  ]..sort((a, b) => a.goal.deadline!.compareTo(b.goal.deadline!));
+  return out;
+});
+
+final cardsProvider = StreamProvider<List<Flashcard>>(
+    (ref) => ref.watch(habitRepositoryProvider).watchCards());
+
+/// Cards to review today (new and due), oldest due first.
+final dueCardsProvider = Provider<List<Flashcard>>((ref) {
+  final today = dateKey(DateTime.now());
+  final cards = ref.watch(cardsProvider).value ?? const [];
+  return [
+    for (final c in cards)
+      if (c.due.compareTo(today) <= 0) c
+  ]..sort((a, b) => a.due.compareTo(b.due));
 });
 
 // ---- milestones ----
@@ -296,14 +356,18 @@ final themeModeProvider =
 
 // ---- export ----
 
-/// All live habits and logs as pretty JSON (wire format, no sync metadata).
+/// All live habits, logs, goals (incl. exams) and flashcards as pretty JSON (wire format, no sync metadata).
 final exportJsonProvider = Provider<String>((ref) {
   final habits = ref.watch(habitsProvider).value ?? const [];
   final logs = ref.watch(logsProvider).value ?? const [];
+  final goals = ref.watch(goalsProvider).value ?? const <Goal>[];
+  final cards = ref.watch(cardsProvider).value ?? const <Flashcard>[];
   return const JsonEncoder.withIndent('  ').convert({
     'exported_at': DateTime.now().toUtc().toIso8601String(),
     'habits': [for (final h in habits) h.toWire()],
     'logs': [for (final l in logs) l.toWire()],
+    'goals': [for (final g in goals) g.toWire()],
+    'cards': [for (final c in cards) c.toWire()],
   });
 });
 

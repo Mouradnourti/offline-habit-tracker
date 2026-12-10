@@ -30,7 +30,7 @@ class SyncReport {
 /// Guarantees:
 ///  * Local data is never deleted by a failed sync. Rows are marked synced
 ///    only after the server acknowledged exactly that version.
-///  * Pushes go oldest-first, habits, then logs, then goals, in chunks, so progress is
+///  * Pushes go oldest-first, habits, then logs, goals and cards, in chunks, so progress is
 ///    kept if a later chunk fails.
 ///  * The pull cursor advances only after the pulled data has been applied.
 class SyncEngine {
@@ -53,6 +53,7 @@ class SyncEngine {
     final habits = await store.pendingHabits();
     final logs = await store.pendingLogs();
     final goals = await store.pendingGoals();
+    final cards = await store.pendingCards();
 
     for (final chunk in _chunks(habits)) {
       final res = await remote.push(PushRequest(habits: chunk));
@@ -79,17 +80,32 @@ class SyncEngine {
       overwritten += await store.applyRemote(goals: res.conflictGoals);
     }
 
+    for (final chunk in _chunks(cards)) {
+      final res = await remote.push(PushRequest(cards: chunk));
+      final ok = chunk.where((c) => res.appliedCards.contains(c.id)).toList();
+      await store.markSynced(cards: ok);
+      pushed += ok.length;
+      rejected += chunk.where((c) => res.rejected.contains(c.id)).length;
+      overwritten += await store.applyRemote(cards: res.conflictCards);
+    }
+
     // ---- pull ----
     final since = await cursor.read();
     final pull = await remote.pull(since);
     overwritten += await store.applyRemote(
-        habits: pull.habits, logs: pull.logs, goals: pull.goals);
+        habits: pull.habits,
+        logs: pull.logs,
+        goals: pull.goals,
+        cards: pull.cards);
     final next = pull.serverTime;
     if (next != null) await cursor.write(next);
 
     return SyncReport(
       pushed: pushed,
-      pulled: pull.habits.length + pull.logs.length + pull.goals.length,
+      pulled: pull.habits.length +
+          pull.logs.length +
+          pull.goals.length +
+          pull.cards.length,
       overwrittenLocalEdits: overwritten,
       rejected: rejected,
     );

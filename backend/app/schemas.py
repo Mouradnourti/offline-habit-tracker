@@ -88,10 +88,28 @@ class GoalRecord(BaseModel):
     deleted_at: AwareDatetime | None = None
 
 
+class CardRecord(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    deck: str = Field(default="", max_length=64)
+    front: str = Field(max_length=4000)
+    back: str = Field(max_length=4000)
+    ease: int = Field(default=250, ge=100, le=1000)
+    interval_days: int = Field(default=0, ge=0, le=100000)
+    reps: int = Field(default=0, ge=0, le=100000)
+    lapses: int = Field(default=0, ge=0, le=100000)
+    due: date
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+    deleted_at: AwareDatetime | None = None
+
+
 class PushRequest(BaseModel):
     habits: list[HabitRecord] = []
     logs: list[HabitLogRecord] = []
     goals: list[GoalRecord] = []
+    cards: list[CardRecord] = []
 
 
 class Conflicts(BaseModel):
@@ -100,12 +118,14 @@ class Conflicts(BaseModel):
     habits: list[HabitRecord] = []
     logs: list[HabitLogRecord] = []
     goals: list[GoalRecord] = []
+    cards: list[CardRecord] = []
 
 
 class PushResponse(BaseModel):
     applied_habits: list[uuid.UUID] = []
     applied_logs: list[uuid.UUID] = []
     applied_goals: list[uuid.UUID] = []
+    applied_cards: list[uuid.UUID] = []
     conflicts: Conflicts = Conflicts()
     rejected: list[uuid.UUID] = []  # invalid: foreign id, or log whose habit is unknown
 
@@ -114,5 +134,6 @@ class PullResponse(BaseModel):
     habits: list[HabitRecord]
     logs: list[HabitLogRecord]
     goals: list[GoalRecord] = []
+    cards: list[CardRecord] = []
     # Cursor to send as `since` next time (max server_modified_at seen, or `since` if none).
     server_time: AwareDatetime | None

@@ -131,6 +131,7 @@ class ApiClient implements SyncRemote {
             'habits': request.habits.map((h) => h.toWire()).toList(),
             'logs': request.logs.map((l) => l.toWire()).toList(),
             'goals': request.goals.map((g) => g.toWire()).toList(),
+            'cards': request.cards.map((c) => c.toWire()).toList(),
           }),
         ));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -139,9 +140,11 @@ class ApiClient implements SyncRemote {
       appliedHabits: _ids(j['applied_habits']),
       appliedLogs: _ids(j['applied_logs']),
       appliedGoals: _ids(j['applied_goals']),
+      appliedCards: _ids(j['applied_cards']),
       conflictHabits: _list(c['habits'], Habit.fromWire),
       conflictLogs: _list(c['logs'], HabitLog.fromWire),
       conflictGoals: _list(c['goals'], Goal.fromWire),
+      conflictCards: _list(c['cards'], Flashcard.fromWire),
       rejected: _ids(j['rejected']),
     );
   }
@@ -158,6 +161,7 @@ class ApiClient implements SyncRemote {
       habits: _list(j['habits'], Habit.fromWire),
       logs: _list(j['logs'], HabitLog.fromWire),
       goals: _list(j['goals'], Goal.fromWire),
+      cards: _list(j['cards'], Flashcard.fromWire),
       serverTime: st == null ? null : DateTime.parse(st).toUtc(),
     );
   }

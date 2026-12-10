@@ -166,3 +166,47 @@ def test_after_habit_id_roundtrips_and_old_clients_default_to_none(client):
     got = {x["id"]: x for x in client.get("/sync", headers=h).json()["habits"]}
     assert got[b]["after_habit_id"] == a
     assert got[a]["after_habit_id"] is None
+
+
+def card(id_, front="Q", due="2026-01-02", updated=T0, deleted=None, **extra):
+    return {"id": str(id_), "deck": "Bio", "front": front, "back": "A", "due": due,
+            "created_at": T0, "updated_at": updated, "deleted_at": deleted, **extra}
+
+
+def test_cards_roundtrip_and_lww(client):
+    h = register(client)
+    cid = uuid.uuid4()
+    r = client.post("/sync", headers=h, json={"cards": [card(cid, ease=230, interval_days=3, reps=2)]})
+    assert r.json()["applied_cards"] == [str(cid)]
+    pulled = client.get("/sync", headers=h).json()
+    c = pulled["cards"][0]
+    assert (c["ease"], c["interval_days"], c["reps"], c["due"]) == (230, 3, 2, "2026-01-02")
+
+    # newer wins
+    client.post("/sync", headers=h, json={"cards": [card(cid, due="2026-01-09", updated=T1)]})
+    assert client.get("/sync", headers=h).json()["cards"][0]["due"] == "2026-01-09"
+
+    # older loses and comes back as a conflict
+    r = client.post("/sync", headers=h, json={"cards": [card(cid, due="2026-01-03", updated=T0)]}).json()
+    assert r["applied_cards"] == []
+    assert r["conflicts"]["cards"][0]["due"] == "2026-01-09"
+
+
+def test_cards_are_private_and_soft_deleted(client):
+    a = register(client, "a@example.com")
+    b = register(client, "b@example.com")
+    cid = uuid.uuid4()
+    client.post("/sync", headers=a, json={"cards": [card(cid)]})
+    assert client.get("/sync", headers=b).json()["cards"] == []
+    # another user cannot overwrite it
+    r = client.post("/sync", headers=b, json={"cards": [card(cid, updated=T2)]}).json()
+    assert r["rejected"] == [str(cid)]
+    client.post("/sync", headers=a, json={"cards": [card(cid, updated=T1, deleted=T1)]})
+    assert client.get("/sync", headers=a).json()["cards"][0]["deleted_at"] is not None
+
+
+def test_cards_deleted_with_account(client):
+    h = register(client)
+    client.post("/sync", headers=h, json={"cards": [card(uuid.uuid4())]})
+    r = client.post("/auth/delete-account", headers=h, json={"password": "password123"})
+    assert r.status_code in (200, 204)

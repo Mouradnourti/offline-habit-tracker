@@ -367,6 +367,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navInsights => 'Insights';
 
   @override
+  String get navStudy => 'Study';
+
+  @override
   String get navGoals => 'Goals';
 
   @override

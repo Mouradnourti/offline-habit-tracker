@@ -255,3 +255,5 @@ Not done because they need a new package (ask first): local notification reminde
 - **Ambient sounds** in the focus timer (rain, fan, deep noise): short loops generated locally and bundled as assets, played only during focus phases (`audioplayers`).
 - **Language**: English by default, never follows the device language. Switch to Français or العربية in Profile → Language.
 - **Reminder snooze**: reminders have a "Snooze 10 min" button that schedules a one-off repeat (not tested on a real notification yet).
+
+- **Study tab**: exam planner (days left, adaptive daily target, progress from your minutes habit; stored as a goal with unit exam) and flashcards with spaced repetition (simplified SM-2: Again/Hard/Good/Easy). Cards sync like other records (migration 0004) and are included in backup/restore.

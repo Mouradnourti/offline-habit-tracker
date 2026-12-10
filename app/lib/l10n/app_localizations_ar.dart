@@ -372,6 +372,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navInsights => 'التحليلات';
 
   @override
+  String get navStudy => 'الدراسة';
+
+  @override
   String get navGoals => 'الأهداف';
 
   @override

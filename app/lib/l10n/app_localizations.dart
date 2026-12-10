@@ -730,6 +730,12 @@ abstract class AppLocalizations {
   /// **'Insights'**
   String get navInsights;
 
+  /// No description provided for @navStudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Study'**
+  String get navStudy;
+
   /// No description provided for @navGoals.
   ///
   /// In en, this message translates to:

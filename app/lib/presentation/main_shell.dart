@@ -6,8 +6,9 @@ import 'screens/account_screen.dart';
 import 'screens/goals_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/stats_screen.dart';
+import 'screens/study_screen.dart';
 
-/// Bottom navigation: Today, Insights, Goals, Profile. Tabs keep their state.
+/// Bottom navigation: Today, Insights, Goals, Study, Profile. Tabs keep their state.
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key});
 
@@ -26,6 +27,7 @@ class _MainShellState extends ConsumerState<MainShell> {
         HomeScreen(),
         StatsScreen(),
         GoalsScreen(),
+        StudyScreen(),
         AccountScreen(),
       ]),
       bottomNavigationBar: NavigationBar(
@@ -44,6 +46,10 @@ class _MainShellState extends ConsumerState<MainShell> {
               icon: Icon(Icons.flag_outlined),
               selectedIcon: Icon(Icons.flag),
               label: l.navGoals),
+          NavigationDestination(
+              icon: const Icon(Icons.school_outlined),
+              selectedIcon: const Icon(Icons.school),
+              label: l.navStudy),
           NavigationDestination(
               icon: Icon(Icons.person_outline),
               selectedIcon: Icon(Icons.person),
