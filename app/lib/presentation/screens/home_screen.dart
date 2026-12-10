@@ -85,7 +85,7 @@ class _StudyTodayCard extends ConsumerWidget {
       m < 60 ? '$m min' : '${m ~/ 60} h${m % 60 == 0 ? '' : ' ${m % 60} min'}';
 }
 
-enum _More { review, focus, journal, archive, syncStatus }
+enum _More { review, focus, journal, archive, syncStatus, vacation }
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -95,6 +95,34 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  Future<void> _vacation(BuildContext context) async {
+    final days = await showDialog<int>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: const Text('Vacation mode'),
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
+            child: Text(
+                'Excuse all your habits starting today so your streaks stay '
+                'safe while you are away. Days you already completed are kept.'),
+          ),
+          for (final d in const [3, 7, 14, 30])
+            SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, d), child: Text('$d days')),
+        ],
+      ),
+    );
+    if (days == null) return;
+    final habits = ref.read(habitsProvider).value ?? const <Habit>[];
+    final n = await ref.read(habitRepositoryProvider).skipDays(
+        habitIds: [for (final h in habits) h.id],
+        dates: vacationDates(DateTime.now(), days));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Excused $n habit days over the next $days days.')));
+  }
+
   bool _reordering = false;
   bool _searching = false;
   final _searchController = TextEditingController();
@@ -172,12 +200,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _More.focus => _push(context, const FocusTimerScreen()),
                 _More.journal => _push(context, const JournalScreen()),
                 _More.archive => _push(context, const ArchiveScreen()),
+                _More.vacation => _vacation(context),
               },
               itemBuilder: (_) => [
                 const PopupMenuItem(value: _More.review, child: Text('Weekly review')),
                 PopupMenuItem(value: _More.focus, child: Text(l.focusTimer)),
                 PopupMenuItem(value: _More.journal, child: Text(l.journal)),
                 PopupMenuItem(value: _More.archive, child: Text(l.archivedHabits)),
+                const PopupMenuItem(value: _More.vacation, child: Text('Vacation mode')),
                 const PopupMenuItem(value: _More.syncStatus, child: Text('Sync status')),
               ],
             ),

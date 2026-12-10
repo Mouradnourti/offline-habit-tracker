@@ -356,6 +356,29 @@ class HabitRepository {
       _writeLog(habitId, date,
           completed: false, value: skipped ? 0 : null, skipped: skipped);
 
+  /// Vacation mode: excuse every habit in [habitIds] on every day in [dates].
+  /// A day the habit was already completed is left alone, so real check-ins
+  /// are never overwritten. Returns how many days were excused.
+  Future<int> skipDays({
+    required List<String> habitIds,
+    required List<String> dates,
+  }) async {
+    var n = 0;
+    for (final h in habitIds) {
+      for (final d in dates) {
+        final row = await (_db.select(_db.habitLogs)
+              ..where((l) => l.id.equals(logIdFor(h, d))))
+            .getSingleOrNull();
+        if (row != null && row.deletedAt == null && (row.completed || row.value > 0)) {
+          continue;
+        }
+        await setSkipped(habitId: h, date: d, skipped: true);
+        n++;
+      }
+    }
+    return n;
+  }
+
   Future<void> setNote({
     required String habitId,
     required String date,

@@ -249,3 +249,7 @@ List<Milestone> computeBadges({
       Milestone('perfect', 'Perfect week', 'Every habit done on each of the last 7 days', perfectWeek),
       Milestone('many', 'Well rounded', 'Track 5 or more habits', habitCount >= 5),
     ];
+
+/// The [days] date keys starting at [start] (inclusive): a vacation range.
+List<String> vacationDates(DateTime start, int days) =>
+    [for (var i = 0; i < days; i++) dateKey(addDays(start, i))];
