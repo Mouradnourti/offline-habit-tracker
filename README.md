@@ -41,9 +41,9 @@ Study tab (flashcard review), Plan my day, grades and homework.
 |---|---|
 | ![Offline with 2 pending changes, then synced](docs/screenshots/sync.jpg) | ![Insights and habit detail calendar](docs/screenshots/stats.jpg) |
 
-| Flashcards | Plan my day and timetable |
+| Study tab and a flashcard | Plan my day and timetable |
 |---|---|
-| ![Flashcard question and answer with spaced-repetition buttons](docs/screenshots/flashcards.jpg) | ![Plan my day and weekly timetable](docs/screenshots/planner.jpg) |
+| ![Study tab with cards to review, and a flashcard question](docs/screenshots/flashcards.jpg) | ![Plan my day and weekly timetable](docs/screenshots/planner.jpg) |
 
 | Grades and homework | Goals and achievements |
 |---|---|
