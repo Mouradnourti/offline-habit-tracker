@@ -6,7 +6,7 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Habits, HabitLogs, ConflictBackups, Goals, Cards])
+@DriftDatabase(tables: [Habits, HabitLogs, ConflictBackups, Goals, Cards, Marks, Lessons])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
@@ -22,7 +22,7 @@ class AppDatabase extends _$AppDatabase {
         ));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -42,6 +42,10 @@ class AppDatabase extends _$AppDatabase {
           }
           if (from < 4) await m.addColumn(habits, habits.afterHabitId);
           if (from < 5) await m.createTable(cards);
+          if (from < 6) {
+            await m.createTable(marks);
+            await m.createTable(lessons);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
@@ -184,6 +188,68 @@ extension FlashcardX on Flashcard {
         reps: Value(reps),
         lapses: Value(lapses),
         due: Value(due),
+        createdAt: Value(createdAt.toUtc()),
+        updatedAt: Value(updatedAt.toUtc()),
+        deletedAt: Value(deletedAt?.toUtc()),
+        syncStatus: Value(status ?? syncStatus),
+      );
+}
+
+extension MarkRowX on MarkRow {
+  Mark toDomain() => Mark(
+        id: id,
+        subject: subject,
+        title: title,
+        score: score,
+        maxScore: maxScore,
+        weight: weight,
+        date: date,
+        createdAt: createdAt.toUtc(),
+        updatedAt: updatedAt.toUtc(),
+        deletedAt: deletedAt?.toUtc(),
+        syncStatus: syncStatus,
+      );
+}
+
+extension MarkX on Mark {
+  MarksCompanion toCompanion([SyncStatus? status]) => MarksCompanion(
+        id: Value(id),
+        subject: Value(subject),
+        title: Value(title),
+        score: Value(score),
+        maxScore: Value(maxScore),
+        weight: Value(weight),
+        date: Value(date),
+        createdAt: Value(createdAt.toUtc()),
+        updatedAt: Value(updatedAt.toUtc()),
+        deletedAt: Value(deletedAt?.toUtc()),
+        syncStatus: Value(status ?? syncStatus),
+      );
+}
+
+extension LessonRowX on LessonRow {
+  Lesson toDomain() => Lesson(
+        id: id,
+        subject: subject,
+        weekday: weekday,
+        startMin: startMin,
+        endMin: endMin,
+        room: room,
+        createdAt: createdAt.toUtc(),
+        updatedAt: updatedAt.toUtc(),
+        deletedAt: deletedAt?.toUtc(),
+        syncStatus: syncStatus,
+      );
+}
+
+extension LessonX on Lesson {
+  LessonsCompanion toCompanion([SyncStatus? status]) => LessonsCompanion(
+        id: Value(id),
+        subject: Value(subject),
+        weekday: Value(weekday),
+        startMin: Value(startMin),
+        endMin: Value(endMin),
+        room: Value(room),
         createdAt: Value(createdAt.toUtc()),
         updatedAt: Value(updatedAt.toUtc()),
         deletedAt: Value(deletedAt?.toUtc()),

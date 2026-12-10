@@ -96,3 +96,38 @@ class Cards extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+@DataClassName('MarkRow')
+class Marks extends Table {
+  TextColumn get id => text()();
+  TextColumn get subject => text()();
+  TextColumn get title => text().withDefault(const Constant(''))();
+  RealColumn get score => real()();
+  RealColumn get maxScore => real().withDefault(const Constant(100))();
+  IntColumn get weight => integer().withDefault(const Constant(1))();
+  TextColumn get date => text()(); // 'yyyy-MM-dd'
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  IntColumn get syncStatus => intEnum<SyncStatus>()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('LessonRow')
+class Lessons extends Table {
+  TextColumn get id => text()();
+  TextColumn get subject => text()();
+  IntColumn get weekday => integer()();
+  IntColumn get startMin => integer()();
+  IntColumn get endMin => integer()();
+  TextColumn get room => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  IntColumn get syncStatus => intEnum<SyncStatus>()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../domain/mood.dart';
 import '../../domain/models.dart';
 import '../../domain/srs.dart';
+import '../../domain/school.dart';
 import '../../domain/stats.dart' show dateKey;
 import '../db/app_database.dart';
 
@@ -58,6 +59,14 @@ class HabitRepository {
       for (final c in (root['cards'] as List? ?? const []))
         Flashcard.fromWire((c as Map).cast<String, dynamic>())
     ];
+    final marks = [
+      for (final m in (root['marks'] as List? ?? const []))
+        Mark.fromWire((m as Map).cast<String, dynamic>())
+    ];
+    final lessons = [
+      for (final l in (root['lessons'] as List? ?? const []))
+        Lesson.fromWire((l as Map).cast<String, dynamic>())
+    ];
     var nh = 0, nl = 0, ng = 0, nc = 0;
     await _db.transaction(() async {
       for (final h in habits) {
@@ -91,6 +100,20 @@ class HabitRepository {
         if (have != null) continue;
         await _db.into(_db.cards).insert(c.toCompanion(SyncStatus.pending));
         nc++;
+      }
+      for (final m in marks) {
+        final have = await (_db.select(_db.marks)
+              ..where((r) => r.id.equals(m.id)))
+            .getSingleOrNull();
+        if (have != null) continue;
+        await _db.into(_db.marks).insert(m.toCompanion(SyncStatus.pending));
+      }
+      for (final l in lessons) {
+        final have = await (_db.select(_db.lessons)
+              ..where((r) => r.id.equals(l.id)))
+            .getSingleOrNull();
+        if (have != null) continue;
+        await _db.into(_db.lessons).insert(l.toCompanion(SyncStatus.pending));
       }
     });
     return (habits: nh, logs: nl, goals: ng, cards: nc);
@@ -139,14 +162,25 @@ class HabitRepository {
         'SELECT (SELECT COUNT(*) FROM habits WHERE sync_status = ?) + '
         '(SELECT COUNT(*) FROM habit_logs WHERE sync_status = ?) + '
         '(SELECT COUNT(*) FROM goals WHERE sync_status = ?) + '
-        '(SELECT COUNT(*) FROM cards WHERE sync_status = ?) AS c',
+        '(SELECT COUNT(*) FROM cards WHERE sync_status = ?) + '
+        '(SELECT COUNT(*) FROM marks WHERE sync_status = ?) + '
+        '(SELECT COUNT(*) FROM lessons WHERE sync_status = ?) AS c',
         variables: [
           Variable.withInt(SyncStatus.pending.index),
           Variable.withInt(SyncStatus.pending.index),
           Variable.withInt(SyncStatus.pending.index),
           Variable.withInt(SyncStatus.pending.index),
+          Variable.withInt(SyncStatus.pending.index),
+          Variable.withInt(SyncStatus.pending.index),
         ],
-        readsFrom: {_db.habits, _db.habitLogs, _db.goals, _db.cards},
+        readsFrom: {
+          _db.habits,
+          _db.habitLogs,
+          _db.goals,
+          _db.cards,
+          _db.marks,
+          _db.lessons,
+        },
       )
       .watchSingle()
       .map((r) => r.read<int>('c'));
@@ -425,6 +459,135 @@ class HabitRepository {
             syncStatus: const Value(SyncStatus.pending)));
   }
 
+  // ---- marks (grades) ----
+
+  Stream<List<Mark>> watchMarks() {
+    final q = _db.select(_db.marks)
+      ..where((m) => m.deletedAt.isNull())
+      ..orderBy([(m) => OrderingTerm.desc(m.date), (m) => OrderingTerm.desc(m.createdAt)]);
+    return q.watch().map((rows) => rows.map((r) => r.toDomain()).toList());
+  }
+
+  Future<Mark> createMark({
+    required String subject,
+    String title = '',
+    required double score,
+    double maxScore = 100,
+    int weight = 1,
+    required String date,
+  }) async {
+    final now = _now();
+    final mark = Mark(
+      id: const Uuid().v4(),
+      subject: subject.trim(),
+      title: title.trim(),
+      score: score,
+      maxScore: maxScore <= 0 ? 100 : maxScore,
+      weight: weight.clamp(1, 100),
+      date: date,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _db.into(_db.marks).insert(mark.toCompanion(SyncStatus.pending));
+    return mark;
+  }
+
+  Future<void> updateMark(Mark mark) =>
+      (_db.update(_db.marks)..where((m) => m.id.equals(mark.id))).write(mark
+          .copyWith(
+              subject: mark.subject.trim(),
+              title: mark.title.trim(),
+              weight: mark.weight.clamp(1, 100),
+              updatedAt: _now())
+          .toCompanion(SyncStatus.pending));
+
+  Future<void> deleteMark(String id) {
+    final now = _now();
+    return (_db.update(_db.marks)..where((m) => m.id.equals(id))).write(
+        MarksCompanion(
+            deletedAt: Value(now),
+            updatedAt: Value(now),
+            syncStatus: const Value(SyncStatus.pending)));
+  }
+
+  // ---- timetable ----
+
+  Stream<List<Lesson>> watchLessons() {
+    final q = _db.select(_db.lessons)
+      ..where((l) => l.deletedAt.isNull())
+      ..orderBy([(l) => OrderingTerm.asc(l.weekday), (l) => OrderingTerm.asc(l.startMin)]);
+    return q.watch().map((rows) => rows.map((r) => r.toDomain()).toList());
+  }
+
+  /// Throws [ArgumentError] if the end is not after the start, or if the class
+  /// overlaps another one on the same day.
+  Future<Lesson> createLesson({
+    required String subject,
+    required int weekday,
+    required int startMin,
+    required int endMin,
+    String room = '',
+  }) async {
+    await _checkLesson(null, weekday, startMin, endMin);
+    final now = _now();
+    final lesson = Lesson(
+      id: const Uuid().v4(),
+      subject: subject.trim(),
+      weekday: weekday,
+      startMin: startMin,
+      endMin: endMin,
+      room: room.trim(),
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _db.into(_db.lessons).insert(lesson.toCompanion(SyncStatus.pending));
+    return lesson;
+  }
+
+  Future<void> updateLesson(Lesson lesson) async {
+    await _checkLesson(lesson.id, lesson.weekday, lesson.startMin, lesson.endMin);
+    await (_db.update(_db.lessons)..where((l) => l.id.equals(lesson.id))).write(
+        lesson
+            .copyWith(
+                subject: lesson.subject.trim(),
+                room: lesson.room.trim(),
+                updatedAt: _now())
+            .toCompanion(SyncStatus.pending));
+  }
+
+  Future<void> deleteLesson(String id) {
+    final now = _now();
+    return (_db.update(_db.lessons)..where((l) => l.id.equals(id))).write(
+        LessonsCompanion(
+            deletedAt: Value(now),
+            updatedAt: Value(now),
+            syncStatus: const Value(SyncStatus.pending)));
+  }
+
+  Future<void> _checkLesson(String? ignoreId, int weekday, int start, int end) async {
+    if (weekday < 1 || weekday > 7 || start < 0 || end > 24 * 60 || end <= start) {
+      throw ArgumentError('The class must end after it starts.');
+    }
+    final others = await (_db.select(_db.lessons)
+          ..where((l) => l.deletedAt.isNull() & l.weekday.equals(weekday)))
+        .get();
+    final probe = LessonSlot(
+        id: ignoreId ?? '', subject: '', weekday: weekday, startMin: start, endMin: end);
+    for (final o in others) {
+      if (o.id == ignoreId) continue;
+      if (slotsOverlap(
+          probe,
+          LessonSlot(
+              id: o.id,
+              subject: o.subject,
+              weekday: o.weekday,
+              startMin: o.startMin,
+              endMin: o.endMin))) {
+        throw ArgumentError('This overlaps ${o.subject}.');
+      }
+    }
+  }
+
   // ---- flashcards ----
 
   Stream<List<Flashcard>> watchCards() {
@@ -470,6 +633,25 @@ class HabitRepository {
             updatedAt: Value(now),
             syncStatus: const Value(SyncStatus.pending)));
   }
+
+  /// Adds many cards at once (CSV import). Returns how many were created.
+  Future<int> importCards(List<({String deck, String front, String back})> drafts) =>
+      _db.transaction(() async {
+        for (final d in drafts) {
+          final now = _now();
+          final card = Flashcard(
+            id: const Uuid().v4(),
+            deck: d.deck.trim(),
+            front: d.front.trim(),
+            back: d.back.trim(),
+            due: dateKey(now.toLocal()),
+            createdAt: now,
+            updatedAt: now,
+          );
+          await _db.into(_db.cards).insert(card.toCompanion(SyncStatus.pending));
+        }
+        return drafts.length;
+      });
 
   /// Records an answer and moves the card's next review date.
   Future<void> reviewCard(String id, Grade grade, {String? today}) async {

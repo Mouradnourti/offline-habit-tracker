@@ -105,11 +105,42 @@ class CardRecord(BaseModel):
     deleted_at: AwareDatetime | None = None
 
 
+class MarkRecord(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    subject: str = Field(max_length=100)
+    title: str = Field(default="", max_length=200)
+    score: float = Field(ge=0, le=1000000)
+    max_score: float = Field(default=100, gt=0, le=1000000)
+    weight: int = Field(default=1, ge=1, le=100)
+    date: date
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+    deleted_at: AwareDatetime | None = None
+
+
+class LessonRecord(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    subject: str = Field(max_length=100)
+    weekday: int = Field(ge=1, le=7)
+    start_min: int = Field(ge=0, le=1440)
+    end_min: int = Field(ge=0, le=1440)
+    room: str = Field(default="", max_length=64)
+    created_at: AwareDatetime
+    updated_at: AwareDatetime
+    deleted_at: AwareDatetime | None = None
+
+
 class PushRequest(BaseModel):
     habits: list[HabitRecord] = []
     logs: list[HabitLogRecord] = []
     goals: list[GoalRecord] = []
     cards: list[CardRecord] = []
+    marks: list[MarkRecord] = []
+    lessons: list[LessonRecord] = []
 
 
 class Conflicts(BaseModel):
@@ -119,6 +150,8 @@ class Conflicts(BaseModel):
     logs: list[HabitLogRecord] = []
     goals: list[GoalRecord] = []
     cards: list[CardRecord] = []
+    marks: list[MarkRecord] = []
+    lessons: list[LessonRecord] = []
 
 
 class PushResponse(BaseModel):
@@ -126,6 +159,8 @@ class PushResponse(BaseModel):
     applied_logs: list[uuid.UUID] = []
     applied_goals: list[uuid.UUID] = []
     applied_cards: list[uuid.UUID] = []
+    applied_marks: list[uuid.UUID] = []
+    applied_lessons: list[uuid.UUID] = []
     conflicts: Conflicts = Conflicts()
     rejected: list[uuid.UUID] = []  # invalid: foreign id, or log whose habit is unknown
 
@@ -135,5 +170,7 @@ class PullResponse(BaseModel):
     logs: list[HabitLogRecord]
     goals: list[GoalRecord] = []
     cards: list[CardRecord] = []
+    marks: list[MarkRecord] = []
+    lessons: list[LessonRecord] = []
     # Cursor to send as `since` next time (max server_modified_at seen, or `since` if none).
     server_time: AwareDatetime | None

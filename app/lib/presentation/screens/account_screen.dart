@@ -1,3 +1,4 @@
+import 'pro_screen.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:local_auth/local_auth.dart';
 import 'dart:io';
@@ -265,6 +266,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             ),
         ]),
         const SizedBox(height: 12),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.workspace_premium_outlined),
+          title: const Text('Habit Tracker Pro'),
+          subtitle: Text(ref.watch(proProvider) ? 'Active' : 'See what is planned'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showPaywall(context),
+        ),
         if (!kIsWeb)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

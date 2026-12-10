@@ -60,6 +60,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
         ),
         const SizedBox(height: 16),
+        const _InsightsCard(),
         if (items.isNotEmpty) ...[
           Card(
             child: Padding(
@@ -285,6 +286,47 @@ class _MoodStats extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall),
             ),
         ]),
+      ),
+    );
+  }
+}
+
+/// "What I noticed": a few plain-language observations from the user's history.
+class _InsightsCard extends ConsumerWidget {
+  const _InsightsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final insights = ref.watch(insightsProvider);
+    if (insights.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('What I noticed', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            for (final i in insights)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(i.emoji, style: const TextStyle(fontSize: 24)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(i.title,
+                          style: theme.textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(i.detail, style: theme.textTheme.bodySmall),
+                    ]),
+                  ),
+                ]),
+              ),
+          ]),
+        ),
       ),
     );
   }

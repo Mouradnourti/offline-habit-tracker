@@ -115,5 +115,16 @@ void main() {
     final old = await repo2.importBackup(jsonEncode({'habits': [], 'logs': []}));
     expect(old.cards, 0);
   });
+
+  test('importCards creates pending cards in one go', () async {
+    final n = await repo.importCards([
+      (deck: 'Geo', front: 'Peru', back: 'Lima'),
+      (deck: 'Geo', front: 'Chile', back: 'Santiago'),
+    ]);
+    expect(n, 2);
+    final all = await repo.watchCards().first;
+    expect(all.map((c) => c.front), ['Peru', 'Chile']);
+    expect(all.every((c) => c.syncStatus == SyncStatus.pending), isTrue);
+  });
 }
 

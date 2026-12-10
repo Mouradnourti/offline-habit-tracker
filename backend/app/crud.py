@@ -20,6 +20,15 @@ CARD_FIELDS = (
     "created_at", "updated_at", "deleted_at",
 )
 
+MARK_FIELDS = (
+    "subject", "title", "score", "max_score", "weight", "date",
+    "created_at", "updated_at", "deleted_at",
+)
+LESSON_FIELDS = (
+    "subject", "weekday", "start_min", "end_min", "room",
+    "created_at", "updated_at", "deleted_at",
+)
+
 
 # ---- users ----
 def get_user_by_email(db: Session, email: str) -> models.User | None:
@@ -39,7 +48,7 @@ def create_user(db: Session, email: str, password_hash: str) -> models.User:
 
 def delete_user_and_data(db: Session, user_id: uuid.UUID) -> None:
     """Children first (goals/logs reference habits)."""
-    for model in (models.Card, models.Goal, models.HabitLog, models.Habit):
+    for model in (models.Lesson, models.Mark, models.Card, models.Goal, models.HabitLog, models.Habit):
         db.execute(delete(model).where(model.user_id == user_id))
     db.execute(delete(models.User).where(models.User.id == user_id))
     db.commit()
@@ -110,6 +119,16 @@ def apply_push(db: Session, user_id: uuid.UUID, req: schemas.PushRequest) -> sch
         if not _apply_lww(db, models.Card, CARD_FIELDS, user_id, card,
                           resp.applied_cards, resp.conflicts.cards, schemas.CardRecord):
             resp.rejected.append(card.id)
+    for mark in req.marks:
+        if not _apply_lww(db, models.Mark, MARK_FIELDS, user_id, mark,
+                          resp.applied_marks, resp.conflicts.marks, schemas.MarkRecord):
+            resp.rejected.append(mark.id)
+    for lesson in req.lessons:
+        if lesson.end_min <= lesson.start_min or not _apply_lww(
+            db, models.Lesson, LESSON_FIELDS, user_id, lesson,
+            resp.applied_lessons, resp.conflicts.lessons, schemas.LessonRecord,
+        ):
+            resp.rejected.append(lesson.id)
     db.commit()
     return resp
 
@@ -122,12 +141,14 @@ def pull_changes(db: Session, user_id: uuid.UUID, since: datetime | None) -> sch
         return list(db.scalars(stmt.order_by(model.server_modified_at)))
 
     habits, logs, goals = q(models.Habit), q(models.HabitLog), q(models.Goal)
-    cards = q(models.Card)
-    stamps = [r.server_modified_at for r in habits + logs + goals + cards]
+    cards, marks, lessons = q(models.Card), q(models.Mark), q(models.Lesson)
+    stamps = [r.server_modified_at for r in habits + logs + goals + cards + marks + lessons]
     return schemas.PullResponse(
         habits=[schemas.HabitRecord.model_validate(h) for h in habits],
         logs=[schemas.HabitLogRecord.model_validate(l) for l in logs],
         goals=[schemas.GoalRecord.model_validate(g) for g in goals],
         cards=[schemas.CardRecord.model_validate(c) for c in cards],
+        marks=[schemas.MarkRecord.model_validate(m) for m in marks],
+        lessons=[schemas.LessonRecord.model_validate(l) for l in lessons],
         server_time=max(stamps) if stamps else since,
     )

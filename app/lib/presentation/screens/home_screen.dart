@@ -1,3 +1,5 @@
+import '../../domain/pro.dart';
+import 'pro_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -124,7 +126,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       floatingActionButton: _reordering
           ? null
           : FloatingActionButton.extended(
-              onPressed: () => _push(context, const HabitFormScreen()),
+              onPressed: () {
+                final count = ref.read(habitsProvider).value?.length ?? 0;
+                if (!canAddHabit(
+                    currentCount: count, isPro: ref.read(proProvider))) {
+                  showPaywall(context);
+                  return;
+                }
+                _push(context, const HabitFormScreen());
+              },
               icon: const Icon(Icons.add),
               label: Text(l.newHabit),
             ),

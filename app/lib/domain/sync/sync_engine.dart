@@ -30,7 +30,7 @@ class SyncReport {
 /// Guarantees:
 ///  * Local data is never deleted by a failed sync. Rows are marked synced
 ///    only after the server acknowledged exactly that version.
-///  * Pushes go oldest-first, habits, then logs, goals and cards, in chunks, so progress is
+///  * Pushes go oldest-first, habits, then logs, goals, cards, marks and lessons, in chunks, so progress is
 ///    kept if a later chunk fails.
 ///  * The pull cursor advances only after the pulled data has been applied.
 class SyncEngine {
@@ -54,6 +54,8 @@ class SyncEngine {
     final logs = await store.pendingLogs();
     final goals = await store.pendingGoals();
     final cards = await store.pendingCards();
+    final marks = await store.pendingMarks();
+    final lessons = await store.pendingLessons();
 
     for (final chunk in _chunks(habits)) {
       final res = await remote.push(PushRequest(habits: chunk));
@@ -89,6 +91,23 @@ class SyncEngine {
       overwritten += await store.applyRemote(cards: res.conflictCards);
     }
 
+    for (final chunk in _chunks(marks)) {
+      final res = await remote.push(PushRequest(marks: chunk));
+      final ok = chunk.where((m) => res.appliedMarks.contains(m.id)).toList();
+      await store.markSynced(marks: ok);
+      pushed += ok.length;
+      rejected += chunk.where((m) => res.rejected.contains(m.id)).length;
+      overwritten += await store.applyRemote(marks: res.conflictMarks);
+    }
+    for (final chunk in _chunks(lessons)) {
+      final res = await remote.push(PushRequest(lessons: chunk));
+      final ok = chunk.where((l) => res.appliedLessons.contains(l.id)).toList();
+      await store.markSynced(lessons: ok);
+      pushed += ok.length;
+      rejected += chunk.where((l) => res.rejected.contains(l.id)).length;
+      overwritten += await store.applyRemote(lessons: res.conflictLessons);
+    }
+
     // ---- pull ----
     final since = await cursor.read();
     final pull = await remote.pull(since);
@@ -96,7 +115,9 @@ class SyncEngine {
         habits: pull.habits,
         logs: pull.logs,
         goals: pull.goals,
-        cards: pull.cards);
+        cards: pull.cards,
+        marks: pull.marks,
+        lessons: pull.lessons);
     final next = pull.serverTime;
     if (next != null) await cursor.write(next);
 
@@ -105,7 +126,9 @@ class SyncEngine {
       pulled: pull.habits.length +
           pull.logs.length +
           pull.goals.length +
-          pull.cards.length,
+          pull.cards.length +
+          pull.marks.length +
+          pull.lessons.length,
       overwrittenLocalEdits: overwritten,
       rejected: rejected,
     );

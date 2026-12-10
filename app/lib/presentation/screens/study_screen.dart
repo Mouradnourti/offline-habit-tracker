@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/cards_csv.dart';
 import '../../domain/models.dart';
 import '../../domain/planner.dart';
+import '../../domain/school.dart';
 import '../../domain/srs.dart';
 import '../../domain/stats.dart';
 import '../providers.dart';
 import '../theme.dart';
+import 'school_screens.dart';
 
 /// Study hub: today's card review, exam planner and the card library.
 class StudyScreen extends ConsumerWidget {
@@ -23,6 +26,10 @@ class StudyScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Study')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         _ReviewCard(dueCount: due.length, total: cards.length),
+        const SizedBox(height: 12),
+        const _ClassesCard(),
+        const SizedBox(height: 8),
+        const _GradesCard(),
         const SizedBox(height: 20),
         _SectionHeader(
           title: 'Exams',
@@ -43,6 +50,9 @@ class StudyScreen extends ConsumerWidget {
           title: 'Flashcards',
           actionLabel: 'Add card',
           onAction: () => _open(context, const CardFormScreen()),
+          extra: TextButton(
+              onPressed: () => _importCards(context, ref),
+              child: const Text('Import')),
         ),
         if (cards.isEmpty)
           const _Hint(
@@ -58,6 +68,20 @@ class StudyScreen extends ConsumerWidget {
         ],
       ]),
     );
+  }
+
+  static Future<void> _importCards(BuildContext context, WidgetRef ref) async {
+    final repo = ref.read(habitRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await showDialog<CardsCsvResult>(
+        context: context, builder: (_) => const _ImportDialog());
+    if (result == null || result.cards.isEmpty) return;
+    final n = await repo.importCards([
+      for (final c in result.cards) (deck: c.deck, front: c.front, back: c.back)
+    ]);
+    messenger.showSnackBar(SnackBar(
+        content: Text('Imported $n cards'
+            '${result.skipped > 0 ? ' (${result.skipped} lines skipped)' : ''}.')));
   }
 
   static void _open(BuildContext context, Widget page) => Navigator.of(context)
@@ -89,7 +113,11 @@ List<_Deck> _decks(List<Flashcard> cards) {
 
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader(
-      {required this.title, required this.actionLabel, required this.onAction});
+      {required this.title,
+      required this.actionLabel,
+      required this.onAction,
+      this.extra});
+  final Widget? extra;
   final String title;
   final String actionLabel;
   final VoidCallback onAction;
@@ -104,6 +132,7 @@ class _SectionHeader extends StatelessWidget {
                       .textTheme
                       .titleMedium
                       ?.copyWith(fontWeight: FontWeight.w700))),
+          ?extra,
           TextButton.icon(
               onPressed: onAction,
               icon: const Icon(Icons.add, size: 18),
@@ -450,7 +479,17 @@ class DeckScreen extends ConsumerWidget {
         if (c.deck == deck) c
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(deck.isEmpty ? 'General' : deck)),
+      appBar: AppBar(
+        title: Text(deck.isEmpty ? 'General' : deck),
+        actions: [
+          if (cards.isNotEmpty)
+            TextButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => ReviewScreen(cramDeck: deck))),
+                icon: const Icon(Icons.bolt),
+                label: const Text('Cram')),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => CardFormScreen(deck: deck))),
@@ -614,7 +653,10 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
 // ---------------------------------------------------------------- review
 
 class ReviewScreen extends ConsumerStatefulWidget {
-  const ReviewScreen({super.key});
+  /// [cramDeck] non-null = practice every card of that deck now, without
+  /// touching the review schedule (use before an exam).
+  const ReviewScreen({super.key, this.cramDeck});
+  final String? cramDeck;
 
   @override
   ConsumerState<ReviewScreen> createState() => _ReviewScreenState();
@@ -622,9 +664,12 @@ class ReviewScreen extends ConsumerStatefulWidget {
 
 class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   /// Snapshot of today's queue; "Again" cards are re-queued at the end.
-  late final List<String> _queue = [
-    for (final c in ref.read(dueCardsProvider)) c.id
-  ];
+  late final List<String> _queue = widget.cramDeck == null
+      ? [for (final c in ref.read(dueCardsProvider)) c.id]
+      : ([
+          for (final c in ref.read(cardsProvider).value ?? const <Flashcard>[])
+            if (c.deck == widget.cramDeck) c.id
+        ]..shuffle());
   late final int _initial = _queue.length;
   var _answered = 0;
   var _revealed = false;
@@ -639,7 +684,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
   }
 
   Future<void> _answer(Flashcard card, Grade grade) async {
-    await ref.read(habitRepositoryProvider).reviewCard(card.id, grade);
+    if (widget.cramDeck == null) {
+      await ref.read(habitRepositoryProvider).reviewCard(card.id, grade);
+    }
     setState(() {
       final id = _queue.removeAt(0);
       _answered++;
@@ -696,7 +743,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(card.deck.isEmpty ? 'Review' : card.deck),
+        title: Text(widget.cramDeck != null
+            ? 'Cram: ${card.deck.isEmpty ? 'General' : card.deck}'
+            : (card.deck.isEmpty ? 'Review' : card.deck)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
@@ -767,8 +816,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                             Grade.good => 'Good',
                             Grade.easy => 'Easy',
                           }),
-                          Text(shortInterval(preview[g]!),
-                              style: theme.textTheme.labelSmall),
+                          if (widget.cramDeck == null)
+                            Text(shortInterval(preview[g]!),
+                                style: theme.textTheme.labelSmall),
                         ]),
                       ),
                     ),
@@ -776,6 +826,140 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               ]),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+class _ImportDialog extends StatefulWidget {
+  const _ImportDialog();
+
+  @override
+  State<_ImportDialog> createState() => _ImportDialogState();
+}
+
+class _ImportDialogState extends State<_ImportDialog> {
+  final _text = TextEditingController();
+  final _deck = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _deck.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = parseCardsCsv(_text.text, defaultDeck: _deck.text.trim());
+    return AlertDialog(
+      title: const Text('Import flashcards'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text(
+              'Paste lines of "question, answer" or "deck, question, answer". '
+              'Spreadsheet and Anki/Quizlet exports work too.'),
+          const SizedBox(height: 12),
+          TextField(
+              controller: _deck,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                  labelText: 'Deck for lines without one')),
+          const SizedBox(height: 12),
+          TextField(
+              controller: _text,
+              minLines: 5,
+              maxLines: 10,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                  hintText: 'Capital of Peru,Lima\nCapital of Chile,Santiago')),
+          const SizedBox(height: 8),
+          Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                  '${preview.cards.length} cards found'
+                  '${preview.skipped > 0 ? ', ${preview.skipped} lines skipped' : ''}')),
+        ]),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(
+            onPressed: preview.cards.isEmpty
+                ? null
+                : () => Navigator.pop(context, preview),
+            child: const Text('Import')),
+      ],
+    );
+  }
+}
+
+class _ClassesCard extends ConsumerWidget {
+  const _ClassesCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
+    final now = DateTime.now();
+    final slots = [
+      for (final l in lessons)
+        LessonSlot(
+            id: l.id,
+            subject: l.subject,
+            weekday: l.weekday,
+            startMin: l.startMin,
+            endMin: l.endMin)
+    ];
+    final next = nextLessonToday(slots, now.weekday, now.hour * 60 + now.minute);
+    final todayCount = lessonsOn(slots, now.weekday).length;
+
+    String title, subtitle;
+    if (lessons.isEmpty) {
+      title = 'Timetable';
+      subtitle = 'Add your weekly classes.';
+    } else if (next == null) {
+      title = todayCount == 0 ? 'No classes today' : 'Classes are over for today';
+      subtitle = 'See the whole week.';
+    } else {
+      title = 'Next: ${next.subject}';
+      final running = next.startMin <= now.hour * 60 + now.minute;
+      subtitle = running
+          ? 'In progress, until ${formatMinutes(next.endMin)}'
+          : '${formatMinutes(next.startMin)} – ${formatMinutes(next.endMin)}';
+    }
+    return Card(
+      child: ListTile(
+        leading: Icon(Icons.schedule, color: theme.colorScheme.primary),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const TimetableScreen())),
+      ),
+    );
+  }
+}
+
+class _GradesCard extends ConsumerWidget {
+  const _GradesCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final subjects = ref.watch(subjectAveragesProvider);
+    final overall = overallAverage(subjects);
+    return Card(
+      child: ListTile(
+        leading: Icon(Icons.grade_outlined, color: theme.colorScheme.primary),
+        title: const Text('Grades'),
+        subtitle: Text(overall == null
+            ? 'Track your marks and averages.'
+            : 'Average ${overall.toStringAsFixed(overall.truncateToDouble() == overall ? 0 : 1)}% '
+                'across ${subjects.length} ${subjects.length == 1 ? 'subject' : 'subjects'}'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const GradesScreen())),
       ),
     );
   }

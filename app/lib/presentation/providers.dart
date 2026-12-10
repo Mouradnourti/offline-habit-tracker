@@ -13,10 +13,12 @@ import '../data/repositories/conflict_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../data/repositories/local_sync_store.dart';
 import '../domain/planner.dart';
+import '../domain/insights.dart';
 import '../domain/level.dart';
 import '../domain/mood.dart';
 import '../domain/models.dart';
 import '../domain/review.dart';
+import '../domain/school.dart';
 import '../domain/stats.dart';
 import '../domain/sync/sync_coordinator.dart';
 import '../domain/sync/sync_engine.dart';
@@ -300,6 +302,21 @@ final dueCardsProvider = Provider<List<Flashcard>>((ref) {
   ]..sort((a, b) => a.due.compareTo(b.due));
 });
 
+// ---- marks and timetable ----
+
+final marksProvider = StreamProvider<List<Mark>>(
+    (ref) => ref.watch(habitRepositoryProvider).watchMarks());
+
+final lessonsProvider = StreamProvider<List<Lesson>>(
+    (ref) => ref.watch(habitRepositoryProvider).watchLessons());
+
+final subjectAveragesProvider = Provider<List<SubjectAverage>>((ref) {
+  final marks = ref.watch(marksProvider).value ?? const <Mark>[];
+  return subjectAverages([
+    for (final m in marks) MarkInput(m.subject, m.score, m.maxScore, m.weight)
+  ]);
+});
+
 // ---- milestones ----
 
 final milestonesProvider = Provider<List<Milestone>>((ref) {
@@ -362,12 +379,16 @@ final exportJsonProvider = Provider<String>((ref) {
   final logs = ref.watch(logsProvider).value ?? const [];
   final goals = ref.watch(goalsProvider).value ?? const <Goal>[];
   final cards = ref.watch(cardsProvider).value ?? const <Flashcard>[];
+  final marks = ref.watch(marksProvider).value ?? const <Mark>[];
+  final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
   return const JsonEncoder.withIndent('  ').convert({
     'exported_at': DateTime.now().toUtc().toIso8601String(),
     'habits': [for (final h in habits) h.toWire()],
     'logs': [for (final l in logs) l.toWire()],
     'goals': [for (final g in goals) g.toWire()],
     'cards': [for (final c in cards) c.toWire()],
+    'marks': [for (final m in marks) m.toWire()],
+    'lessons': [for (final l in lessons) l.toWire()],
   });
 });
 
@@ -544,6 +565,39 @@ final moodByDateProvider = Provider<Map<String, int>>((ref) {
   };
 });
 
+/// Longest current streak among the user's habits (for the share card).
+final bestStreakNowProvider = Provider<int>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  var best = 0;
+  for (final s in items) {
+    if (s.weekly == null && s.streak > best) best = s.streak;
+  }
+  return best;
+});
+
+/// Plain-language observations about the user's own history.
+final insightsProvider = Provider<List<Insight>>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  if (items.isEmpty) return const [];
+  final logs = ref.watch(logsProvider).value ?? const [];
+  final minutes = <String, int>{};
+  final durationIds = {
+    for (final s in items)
+      if (s.habit.kind == HabitKind.duration) s.habit.id
+  };
+  for (final l in logs) {
+    if (durationIds.contains(l.habitId) && !l.skipped && l.value > 0) {
+      minutes[l.date] = (minutes[l.date] ?? 0) + l.value;
+    }
+  }
+  return buildInsights(
+    completedByHabit: {for (final s in items) s.habit.name: s.completedDays},
+    studyMinutesByDate: minutes,
+    moodByDate: ref.watch(moodByDateProvider),
+    today: dateKey(items.first.today),
+  );
+});
+
 final moodInsightProvider = Provider<MoodInsight?>((ref) {
   final items = ref.watch(summariesProvider).value ?? const [];
   if (items.isEmpty) return null;
@@ -576,3 +630,19 @@ class AppLockNotifier extends Notifier<bool> {
 }
 
 final appLockProvider = NotifierProvider<AppLockNotifier, bool>(AppLockNotifier.new);
+
+/// Whether the user has Pro. Billing is not connected yet, so this only changes
+/// in debug builds; limits are off anyway (see lib/domain/pro.dart).
+class ProNotifier extends Notifier<bool> {
+  static const _key = 'is_pro';
+
+  @override
+  bool build() => ref.read(prefsProvider).getBool(_key) ?? false;
+
+  void set(bool v) {
+    state = v;
+    ref.read(prefsProvider).setBool(_key, v);
+  }
+}
+
+final proProvider = NotifierProvider<ProNotifier, bool>(ProNotifier.new);

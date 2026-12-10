@@ -210,3 +210,52 @@ def test_cards_deleted_with_account(client):
     client.post("/sync", headers=h, json={"cards": [card(uuid.uuid4())]})
     r = client.post("/auth/delete-account", headers=h, json={"password": "password123"})
     assert r.status_code in (200, 204)
+
+
+def mark(id_, score=15, updated=T0, deleted=None, **extra):
+    return {"id": str(id_), "subject": "Math", "title": "Midterm", "score": score,
+            "max_score": 20, "weight": 2, "date": "2026-01-05",
+            "created_at": T0, "updated_at": updated, "deleted_at": deleted, **extra}
+
+
+def lesson(id_, start=540, end=600, updated=T0, **extra):
+    return {"id": str(id_), "subject": "Math", "weekday": 1, "start_min": start,
+            "end_min": end, "room": "B2", "created_at": T0, "updated_at": updated,
+            "deleted_at": None, **extra}
+
+
+def test_marks_roundtrip_lww_and_privacy(client):
+    a = register(client, "a@example.com")
+    b = register(client, "b@example.com")
+    mid = uuid.uuid4()
+    r = client.post("/sync", headers=a, json={"marks": [mark(mid, 15.5)]}).json()
+    assert r["applied_marks"] == [str(mid)]
+    got = client.get("/sync", headers=a).json()["marks"][0]
+    assert (got["score"], got["max_score"], got["weight"]) == (15.5, 20, 2)
+    # newer wins, older comes back as a conflict
+    client.post("/sync", headers=a, json={"marks": [mark(mid, 18, updated=T1)]})
+    r = client.post("/sync", headers=a, json={"marks": [mark(mid, 1, updated=T0)]}).json()
+    assert r["applied_marks"] == [] and r["conflicts"]["marks"][0]["score"] == 18
+    # other users neither see nor overwrite it
+    assert client.get("/sync", headers=b).json()["marks"] == []
+    assert client.post("/sync", headers=b, json={"marks": [mark(mid, 2, updated=T2)]}).json()["rejected"] == [str(mid)]
+
+
+def test_lessons_roundtrip_and_validation(client):
+    h = register(client)
+    lid = uuid.uuid4()
+    assert client.post("/sync", headers=h, json={"lessons": [lesson(lid)]}).json()["applied_lessons"] == [str(lid)]
+    got = client.get("/sync", headers=h).json()["lessons"][0]
+    assert (got["weekday"], got["start_min"], got["end_min"], got["room"]) == (1, 540, 600, "B2")
+    # a class that ends before it starts is rejected, not stored
+    bad = uuid.uuid4()
+    r = client.post("/sync", headers=h, json={"lessons": [lesson(bad, start=700, end=600)]}).json()
+    assert r["rejected"] == [str(bad)]
+    # an impossible weekday fails validation outright
+    assert client.post("/sync", headers=h, json={"lessons": [lesson(uuid.uuid4(), weekday=9)]}).status_code == 422
+
+
+def test_marks_and_lessons_deleted_with_account(client):
+    h = register(client)
+    client.post("/sync", headers=h, json={"marks": [mark(uuid.uuid4())], "lessons": [lesson(uuid.uuid4())]})
+    assert client.post("/auth/delete-account", headers=h, json={"password": "password123"}).status_code in (200, 204)

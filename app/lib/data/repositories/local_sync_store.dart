@@ -49,11 +49,31 @@ class LocalSyncStore implements SyncLocalStore {
   }
 
   @override
+  Future<List<Mark>> pendingMarks() async {
+    final rows = await (_db.select(_db.marks)
+          ..where((m) => m.syncStatus.equals(SyncStatus.pending.index))
+          ..orderBy([(m) => OrderingTerm.asc(m.updatedAt)]))
+        .get();
+    return rows.map((r) => r.toDomain()).toList();
+  }
+
+  @override
+  Future<List<Lesson>> pendingLessons() async {
+    final rows = await (_db.select(_db.lessons)
+          ..where((l) => l.syncStatus.equals(SyncStatus.pending.index))
+          ..orderBy([(l) => OrderingTerm.asc(l.updatedAt)]))
+        .get();
+    return rows.map((r) => r.toDomain()).toList();
+  }
+
+  @override
   Future<void> markSynced({
     List<Habit> habits = const [],
     List<HabitLog> logs = const [],
     List<Goal> goals = const [],
     List<Flashcard> cards = const [],
+    List<Mark> marks = const [],
+    List<Lesson> lessons = const [],
   }) =>
       _db.transaction(() async {
         for (final h in habits) {
@@ -82,6 +102,18 @@ class LocalSyncStore implements SyncLocalStore {
                     r.id.equals(c.id) & r.updatedAt.equals(c.updatedAt.toUtc())))
               .write(const CardsCompanion(syncStatus: Value(SyncStatus.synced)));
         }
+        for (final m in marks) {
+          await (_db.update(_db.marks)
+                ..where((r) =>
+                    r.id.equals(m.id) & r.updatedAt.equals(m.updatedAt.toUtc())))
+              .write(const MarksCompanion(syncStatus: Value(SyncStatus.synced)));
+        }
+        for (final l in lessons) {
+          await (_db.update(_db.lessons)
+                ..where((r) =>
+                    r.id.equals(l.id) & r.updatedAt.equals(l.updatedAt.toUtc())))
+              .write(const LessonsCompanion(syncStatus: Value(SyncStatus.synced)));
+        }
       });
 
   @override
@@ -90,6 +122,8 @@ class LocalSyncStore implements SyncLocalStore {
     List<HabitLog> logs = const [],
     List<Goal> goals = const [],
     List<Flashcard> cards = const [],
+    List<Mark> marks = const [],
+    List<Lesson> lessons = const [],
   }) =>
       _db.transaction(() async {
         var overwritten = 0;
@@ -155,6 +189,29 @@ class LocalSyncStore implements SyncLocalStore {
           if (res == Resolution.takeRemoteAsConflict) overwritten++;
           await _db
               .into(_db.cards)
+              .insertOnConflictUpdate(remote.toCompanion(SyncStatus.synced));
+        }
+        // Marks and lessons: last-write-wins; a losing local edit is replaced.
+        for (final remote in marks) {
+          final row = await (_db.select(_db.marks)
+                ..where((m) => m.id.equals(remote.id)))
+              .getSingleOrNull();
+          final res = resolveLww(local: row?.toDomain(), remote: remote);
+          if (res == Resolution.keepLocal) continue;
+          if (res == Resolution.takeRemoteAsConflict) overwritten++;
+          await _db
+              .into(_db.marks)
+              .insertOnConflictUpdate(remote.toCompanion(SyncStatus.synced));
+        }
+        for (final remote in lessons) {
+          final row = await (_db.select(_db.lessons)
+                ..where((l) => l.id.equals(remote.id)))
+              .getSingleOrNull();
+          final res = resolveLww(local: row?.toDomain(), remote: remote);
+          if (res == Resolution.keepLocal) continue;
+          if (res == Resolution.takeRemoteAsConflict) overwritten++;
+          await _db
+              .into(_db.lessons)
               .insertOnConflictUpdate(remote.toCompanion(SyncStatus.synced));
         }
         return overwritten;

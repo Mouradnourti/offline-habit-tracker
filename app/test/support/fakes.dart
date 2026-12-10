@@ -47,12 +47,59 @@ Flashcard card(String id,
       syncStatus: status,
     );
 
+Mark mark(String id,
+        {String subject = 'Math',
+        double score = 15,
+        double max = 20,
+        int updated = 0,
+        SyncStatus status = SyncStatus.pending}) =>
+    Mark(
+      id: id,
+      subject: subject,
+      score: score,
+      maxScore: max,
+      date: '2026-01-01',
+      createdAt: t(0),
+      updatedAt: t(updated),
+      syncStatus: status,
+    );
+
+Lesson lesson(String id,
+        {String subject = 'Math',
+        int weekday = 1,
+        int updated = 0,
+        SyncStatus status = SyncStatus.pending}) =>
+    Lesson(
+      id: id,
+      subject: subject,
+      weekday: weekday,
+      startMin: 540,
+      endMin: 600,
+      createdAt: t(0),
+      updatedAt: t(updated),
+      syncStatus: status,
+    );
+
 /// In-memory stand-in for the Drift store; uses the same [resolveLww].
 class InMemoryStore implements SyncLocalStore {
   final habits = <String, Habit>{};
   final logs = <String, HabitLog>{};
   final goals = <String, Goal>{};
   final cards = <String, Flashcard>{};
+  final marks = <String, Mark>{};
+  final lessons = <String, Lesson>{};
+
+  @override
+  Future<List<Mark>> pendingMarks() async => (marks.values
+          .where((m) => m.syncStatus == SyncStatus.pending)
+          .toList()
+        ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt)));
+
+  @override
+  Future<List<Lesson>> pendingLessons() async => (lessons.values
+          .where((l) => l.syncStatus == SyncStatus.pending)
+          .toList()
+        ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt)));
 
   @override
   Future<List<Flashcard>> pendingCards() async => (cards.values
@@ -83,7 +130,21 @@ class InMemoryStore implements SyncLocalStore {
       {List<Habit> habits = const [],
       List<HabitLog> logs = const [],
       List<Goal> goals = const [],
-      List<Flashcard> cards = const []}) async {
+      List<Flashcard> cards = const [],
+      List<Mark> marks = const [],
+      List<Lesson> lessons = const []}) async {
+    for (final m in marks) {
+      final cur = this.marks[m.id];
+      if (cur != null && cur.updatedAt == m.updatedAt) {
+        this.marks[m.id] = cur.copyWith(syncStatus: SyncStatus.synced);
+      }
+    }
+    for (final l in lessons) {
+      final cur = this.lessons[l.id];
+      if (cur != null && cur.updatedAt == l.updatedAt) {
+        this.lessons[l.id] = cur.copyWith(syncStatus: SyncStatus.synced);
+      }
+    }
     for (final c in cards) {
       final cur = this.cards[c.id];
       if (cur != null && cur.updatedAt == c.updatedAt) {
@@ -115,8 +176,22 @@ class InMemoryStore implements SyncLocalStore {
       {List<Habit> habits = const [],
       List<HabitLog> logs = const [],
       List<Goal> goals = const [],
-      List<Flashcard> cards = const []}) async {
+      List<Flashcard> cards = const [],
+      List<Mark> marks = const [],
+      List<Lesson> lessons = const []}) async {
     var overwritten = 0;
+    for (final r in marks) {
+      final res = resolveLww(local: this.marks[r.id], remote: r);
+      if (res == Resolution.keepLocal) continue;
+      if (res == Resolution.takeRemoteAsConflict) overwritten++;
+      this.marks[r.id] = r.copyWith(syncStatus: SyncStatus.synced);
+    }
+    for (final r in lessons) {
+      final res = resolveLww(local: this.lessons[r.id], remote: r);
+      if (res == Resolution.keepLocal) continue;
+      if (res == Resolution.takeRemoteAsConflict) overwritten++;
+      this.lessons[r.id] = r.copyWith(syncStatus: SyncStatus.synced);
+    }
     for (final r in cards) {
       final res = resolveLww(local: this.cards[r.id], remote: r);
       if (res == Resolution.keepLocal) continue;
@@ -168,6 +243,8 @@ class FakeServer implements SyncRemote {
   final logs = <String, HabitLog>{};
   final goals = <String, Goal>{};
   final cards = <String, Flashcard>{};
+  final marks = <String, Mark>{};
+  final lessons = <String, Lesson>{};
   final _modified = <String, int>{};
   var _clock = 0;
 
@@ -199,6 +276,8 @@ class FakeServer implements SyncRemote {
     final appliedG = <String>{}, appliedC = <String>{};
     final cH = <Habit>[], cL = <HabitLog>[], cG = <Goal>[];
     final cC = <Flashcard>[];
+    final appliedM = <String>{}, appliedLe = <String>{};
+    final cM = <Mark>[], cLe = <Lesson>[];
     for (final h in r.habits) {
       final cur = habits[h.id];
       if (cur == null || h.updatedAt.isAfter(cur.updatedAt)) {
@@ -255,7 +334,35 @@ class FakeServer implements SyncRemote {
         cC.add(cur);
       }
     }
+    for (final m in r.marks) {
+      final cur = marks[m.id];
+      if (cur == null || m.updatedAt.isAfter(cur.updatedAt)) {
+        marks[m.id] = m.copyWith(syncStatus: SyncStatus.synced);
+        _modified['m${m.id}'] = ++_clock;
+        appliedM.add(m.id);
+      } else if (cur.sameContentAs(m)) {
+        appliedM.add(m.id);
+      } else {
+        cM.add(cur);
+      }
+    }
+    for (final l in r.lessons) {
+      final cur = lessons[l.id];
+      if (cur == null || l.updatedAt.isAfter(cur.updatedAt)) {
+        lessons[l.id] = l.copyWith(syncStatus: SyncStatus.synced);
+        _modified['e${l.id}'] = ++_clock;
+        appliedLe.add(l.id);
+      } else if (cur.sameContentAs(l)) {
+        appliedLe.add(l.id);
+      } else {
+        cLe.add(cur);
+      }
+    }
     return PushResponse(
+        appliedMarks: appliedM,
+        conflictMarks: cM,
+        appliedLessons: appliedLe,
+        conflictLessons: cLe,
         appliedCards: appliedC,
         conflictCards: cC,
         appliedHabits: appliedH,
@@ -282,7 +389,11 @@ class FakeServer implements SyncRemote {
     final ls = logs.values.where((l) => _modified['l${l.id}']! > s).toList();
     final gs = goals.values.where((g) => _modified['g${g.id}']! > s).toList();
     final cs = cards.values.where((c) => _modified['c${c.id}']! > s).toList();
+    final ms = marks.values.where((m) => _modified['m${m.id}']! > s).toList();
+    final les = lessons.values.where((l) => _modified['e${l.id}']! > s).toList();
     final stamps = [
+      ...ms.map((m) => _modified['m${m.id}']!),
+      ...les.map((l) => _modified['e${l.id}']!),
       ...cs.map((c) => _modified['c${c.id}']!),
       ...hs.map((h) => _modified['h${h.id}']!),
       ...ls.map((l) => _modified['l${l.id}']!),
@@ -293,6 +404,8 @@ class FakeServer implements SyncRemote {
       logs: ls,
       goals: gs,
       cards: cs,
+      marks: ms,
+      lessons: les,
       serverTime: stamps.isEmpty
           ? since
           : _stamp(stamps.reduce((a, b) => a > b ? a : b)),
