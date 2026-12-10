@@ -54,7 +54,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           ? await api.register(email, _password.text)
           : await api.login(email, _password.text);
       await ref.read(sessionProvider.notifier).signIn(token);
-      if (mounted) Navigator.of(context).pop();
+      // This screen is the Profile tab (the app's root route), so it must not
+      // pop itself: it rebuilds in its signed-in state instead.
+      _password.clear();
+      if (mounted) FocusScope.of(context).unfocus();
     } on AuthException catch (e) {
       setState(() => _error = e.message);
     } on NetworkSyncException {

@@ -222,6 +222,17 @@ int goalProgress({required Map<String, int> valueByDate, required String since})
   return sum;
 }
 
+/// True for a goal unit meaning hours ("hours", "h", "hrs", "heures", "ساعات"...).
+/// A goal in hours linked to a Minutes habit must convert the logged minutes.
+bool isHoursUnit(String unit) => const {
+      'h', 'hr', 'hrs', 'hour', 'hours', 'heure', 'heures', 'ساعة', 'ساعات'
+    }.contains(unit.trim().toLowerCase());
+
+/// Converts a Minutes habit's total into the goal's unit (whole hours for an
+/// hours goal, minutes otherwise).
+int minutesInGoalUnit(int minutes, String unit) =>
+    isHoursUnit(unit) ? minutes ~/ 60 : minutes;
+
 // ---- badges ----
 
 class Milestone {

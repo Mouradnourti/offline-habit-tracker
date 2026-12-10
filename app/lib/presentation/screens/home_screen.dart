@@ -249,6 +249,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         matchesQuery(s.habit, query))
                     .toList(),
                 sort);
+            // Count only habits due today (or already done): a Mon/Wed/Fri habit
+            // on a Thursday, or a skipped day, must not keep the ring from filling.
+            final due = items.where((s) => s.dueToday).length;
             final done = items.where((s) => s.doneToday).length;
 
             if (_reordering) {
@@ -285,7 +288,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 if (i == 0) {
                   return _HeroCard(
                       done: done,
-                      total: items.length,
+                      total: due,
                       xp: all.fold(0, (n, s) => n + s.completedDays.length),
                       bestStreak: all.fold(0, (m, s) => s.streak > m ? s.streak : m));
                 }
@@ -302,7 +305,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         child: Padding(
                           padding: const EdgeInsets.only(left: 4, bottom: 6),
                           child: Text(
-                            '${DateFormat.MMMEd(Localizations.localeOf(context).toString()).format(now)}  ·  ${l.doneOfTotal(done, items.length)}',
+                            '${DateFormat.MMMEd(Localizations.localeOf(context).toString()).format(now)}  ·  ${l.doneOfTotal(done, due)}',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurfaceVariant),
                           ),
@@ -687,7 +690,9 @@ class _HabitCard extends ConsumerWidget {
                 ]),
                 if (h.isMeasured && !skipped) ...[
                   const SizedBox(height: 3),
-                  Text('${summary.todayValue} / ${h.target} ${_unit(h)}',
+                  // LTR isolate: in Arabic, "60 / 90 min" would otherwise
+                  // be reordered by the bidi algorithm into "min 90 / 60".
+                  Text('⁦${summary.todayValue} / ${h.target} ${_unit(h)}⁩',
                       style: theme.textTheme.labelMedium?.copyWith(
                           color: color, fontWeight: FontWeight.w800)),
                 ],

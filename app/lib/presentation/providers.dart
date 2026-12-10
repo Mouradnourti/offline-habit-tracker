@@ -135,6 +135,11 @@ class HabitSummary {
   HabitLog? get todayLog => logsByDate[dateKey(today)];
   bool get doneToday => completedDays.contains(dateKey(today));
   bool get skippedToday => skippedDays.contains(dateKey(today));
+
+  /// Counts towards today's "x of y done": done already, or scheduled today
+  /// and not skipped (a Mon/Wed/Fri habit on a Thursday is not due).
+  bool get dueToday =>
+      doneToday || (isScheduled(habit.frequency, today) && !skippedToday);
   int get todayValue => todayLog?.value ?? 0;
   int? get weekly => weeklyTarget(habit.frequency);
 
@@ -233,6 +238,7 @@ final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
   final logs = ref.watch(logsProvider).value ?? const [];
   final habits = ref.watch(habitsProvider).value ?? const [];
   final measured = {for (final h in habits) h.id: h.isMeasured};
+  final minutes = {for (final h in habits) h.id: h.kind == HabitKind.duration};
   return [
     for (final g in goals)
       GoalProgress(g, () {
@@ -245,9 +251,12 @@ final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
           if (v > 0) byDate[l.date] = v;
         }
         final c = g.createdAt.toLocal();
-        return goalProgress(
+        final total = goalProgress(
             valueByDate: byDate,
             since: dateKey(DateTime(c.year, c.month, c.day)));
+        return (minutes[g.habitId] ?? false)
+            ? minutesInGoalUnit(total, g.unit)
+            : total;
       }()),
   ];
 });

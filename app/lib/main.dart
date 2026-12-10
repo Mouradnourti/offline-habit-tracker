@@ -58,7 +58,7 @@ class _HabitTrackerAppState extends ConsumerState<HabitTrackerApp> {
       final items = next.value;
       if (items == null) return;
       final w = widgetSummary(
-        total: items.length,
+        total: items.where((s) => s.dueToday).length,
         done: items.where((s) => s.doneToday).length,
         bestStreak: items.fold(0, (m, s) => s.streak > m ? s.streak : m),
       );
