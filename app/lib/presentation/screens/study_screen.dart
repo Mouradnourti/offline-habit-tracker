@@ -11,6 +11,7 @@ import '../../domain/stats.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../../domain/cloze.dart';
+import '../widgets/ui.dart';
 import 'homework_screens.dart';
 import 'plan_screen.dart';
 import 'school_screens.dart';
@@ -30,34 +31,41 @@ class StudyScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(tr(context, 'Study'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         _ReviewCard(dueCount: due.length, total: cards.length),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Card(
           child: ListTile(
-            leading: Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
-            title: Text(tr(context, 'Plan my day')),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            leading: IconTile(
+                icon: Icons.auto_awesome, color: theme.colorScheme.primary, size: 44),
+            title: Text(tr(context, 'Plan my day'),
+                style: theme.textTheme.titleMedium),
             subtitle: Text(tr(context, 'Study blocks fitted around your classes.')),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _open(context, const PlanScreen()),
           ),
         ),
-        const SizedBox(height: 4),
-        const _ClassesCard(),
-        const SizedBox(height: 8),
-        const _GradesCard(),
-        const SizedBox(height: 8),
-        const _HomeworkCard(),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.history, color: theme.colorScheme.primary),
-            title: Text(tr(context, 'Study history')),
-            subtitle: Text(tr(context, 'What you studied, day by day.')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(context, const StudyHistoryScreen()),
-          ),
+        const SizedBox(height: 10),
+        GridView.count(
+          crossAxisCount: 2,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            const _ClassesCard(),
+            const _GradesCard(),
+            const _HomeworkCard(),
+            FeatureTile(
+              icon: Icons.history,
+              color: habitColor(6),
+              title: tr(context, 'Study history'),
+              subtitle: tr(context, 'What you studied, day by day.'),
+              onTap: () => _open(context, const StudyHistoryScreen()),
+            ),
+          ],
         ),
-        const SizedBox(height: 20),
-        _SectionHeader(
+_SectionHeader(
           title: tr(context, 'Exams'),
           actionLabel: tr(context, 'Add exam'),
           onAction: () => _open(context, const ExamFormScreen()),
@@ -192,39 +200,34 @@ class _ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Card(
-      color: scheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(
-              dueCount == 0
-                  ? (total == 0 ? 'No cards yet' : 'All caught up')
-                  : '$dueCount ${dueCount == 1 ? 'card' : 'cards'} to review',
-              style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: scheme.onPrimaryContainer)),
-          const SizedBox(height: 4),
-          Text(
-              dueCount == 0
-                  ? (total == 0
-                      ? 'Add your first flashcard below.'
-                      : 'Nothing is due today. Come back tomorrow.')
-                  : 'A few minutes a day beats a long cram.',
-              style: TextStyle(color: scheme.onPrimaryContainer)),
-          if (dueCount > 0) ...[
-            const SizedBox(height: 14),
-            FilledButton.icon(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => const ReviewScreen())),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: Text(tr(context, 'Start review')),
-            ),
-          ],
-        ]),
-      ),
+    final title = dueCount == 0
+        ? (total == 0 ? 'No cards yet' : 'All caught up')
+        : '$dueCount ${dueCount == 1 ? 'card' : 'cards'} to review';
+    final subtitle = dueCount == 0
+        ? (total == 0
+            ? 'Add your first flashcard below.'
+            : 'Nothing is due today. Come back tomorrow.')
+        : 'A few minutes a day beats a long cram.';
+    return GradientBanner(
+      title: title,
+      subtitle: subtitle,
+      icon: dueCount == 0 ? Icons.check_circle_outline : Icons.style_outlined,
+      onTap: dueCount > 0
+          ? () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const ReviewScreen()))
+          : null,
+      trailing: dueCount > 0
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  borderRadius: BorderRadius.circular(14)),
+              child: Text(tr(context, 'Start'),
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.w800)),
+            )
+          : const SizedBox.shrink(),
     );
   }
 }
@@ -941,20 +944,17 @@ class _HomeworkCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final open = ref.watch(assignmentsProvider).where((a) => !a.done).length;
     final soon = ref.watch(dueSoonProvider).length;
-    return Card(
-      child: ListTile(
-        leading: Icon(Icons.assignment_outlined,
-            color: Theme.of(context).colorScheme.primary),
-        title: Text(tr(context, 'Homework')),
-        subtitle: Text(open == 0
-            ? 'Keep track of assignments and due dates.'
-            : soon > 0
-                ? '$open open, $soon due soon'
-                : '$open open'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const AssignmentsScreen())),
-      ),
+    return FeatureTile(
+      icon: Icons.assignment_outlined,
+      color: habitColor(3),
+      title: tr(context, 'Homework'),
+      subtitle: open == 0
+          ? tr(context, 'Keep track of assignments and due dates.')
+          : soon > 0
+              ? '$open open, $soon due soon'
+              : '$open open',
+      onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const AssignmentsScreen())),
     );
   }
 }
@@ -964,7 +964,6 @@ class _ClassesCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
     final now = DateTime.now();
     final slots = [
@@ -993,15 +992,13 @@ class _ClassesCard extends ConsumerWidget {
           ? 'In progress, until ${formatMinutes(next.endMin)}'
           : '${formatMinutes(next.startMin)} – ${formatMinutes(next.endMin)}';
     }
-    return Card(
-      child: ListTile(
-        leading: Icon(Icons.schedule, color: theme.colorScheme.primary),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const TimetableScreen())),
-      ),
+    return FeatureTile(
+      icon: Icons.schedule,
+      color: habitColor(1),
+      title: title,
+      subtitle: subtitle,
+      onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const TimetableScreen())),
     );
   }
 }
@@ -1011,21 +1008,18 @@ class _GradesCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final subjects = ref.watch(subjectAveragesProvider);
     final overall = overallAverage(subjects);
-    return Card(
-      child: ListTile(
-        leading: Icon(Icons.grade_outlined, color: theme.colorScheme.primary),
-        title: Text(tr(context, 'Grades')),
-        subtitle: Text(overall == null
-            ? 'Track your marks and averages.'
-            : 'Average ${overall.toStringAsFixed(overall.truncateToDouble() == overall ? 0 : 1)}% '
-                'across ${subjects.length} ${subjects.length == 1 ? 'subject' : 'subjects'}'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const GradesScreen())),
-      ),
+    return FeatureTile(
+      icon: Icons.grade_outlined,
+      color: habitColor(2),
+      title: tr(context, 'Grades'),
+      subtitle: overall == null
+          ? tr(context, 'Track your marks and averages.')
+          : 'Average ${overall.toStringAsFixed(overall.truncateToDouble() == overall ? 0 : 1)}% '
+              'in ${subjects.length} ${subjects.length == 1 ? 'subject' : 'subjects'}',
+      onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const GradesScreen())),
     );
   }
 }

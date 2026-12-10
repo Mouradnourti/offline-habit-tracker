@@ -1,3 +1,4 @@
+import '../widgets/ui.dart';
 import '../../l10n/extra.dart';
 import '../../domain/achievements.dart' show unlockedCount;
 import 'homework_screens.dart';
@@ -172,245 +173,290 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     final locale = ref.watch(localeProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l.account)),
-      body: ListView(padding: const EdgeInsets.all(20), children: [
-        if (signedIn == true) ...[
-          ListTile(
-            leading: const Icon(Icons.cloud_done_outlined),
-            title: Text(l.syncIsOn),
-            subtitle: Text(l.syncIsOnBody),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: () async {
-              await ref.read(sessionProvider.notifier).signOut();
-            },
-            child: Text(l.signOutKeep),
-          ),
-          TextButton(
-            onPressed: _deleteAccount,
-            style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error),
-            child: const Text('Delete my server account'),
-          ),
-        ] else ...[
-          Text(
-            _register ? l.createAccount : l.signInToSync,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 4),
-          Text(l.optionalAccount),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            decoration: InputDecoration(labelText: l.email),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _password,
-            obscureText: true,
-            decoration: InputDecoration(labelText: l.password),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ],
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox(
-                    width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(_register ? l.createAccount : l.signIn),
-          ),
-          if (!_register)
-            TextButton(
-                onPressed: _forgotPassword, child: const Text('Forgot password?')),
-          TextButton(
-            onPressed: () => setState(() => _register = !_register),
-            child: Text(_register ? l.alreadyHaveAccount : l.createAccount),
-          ),
-        ],
-        const SizedBox(height: 24),
-        const Divider(),
-        Text(l.appearance, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 10),
-        SegmentedButton<ThemeMode>(
-          segments: [
-            ButtonSegment(value: ThemeMode.system, label: Text(l.themeSystem)),
-            ButtonSegment(value: ThemeMode.light, label: Text(l.themeLight)),
-            ButtonSegment(value: ThemeMode.dark, label: Text(l.themeDark)),
-          ],
-          selected: {ref.watch(themeModeProvider)},
-          onSelectionChanged: (s) =>
-              ref.read(themeModeProvider.notifier).set(s.first),
-        ),
-        const SizedBox(height: 16),
-        Text('Accent colour', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 10),
-        Wrap(spacing: 10, children: [
-          for (var i = 0; i < habitPalette.length; i++)
-            Semantics(
-              label: 'Accent colour ${i + 1}',
-              button: true,
-              selected: ref.watch(accentProvider) == i,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => ref.read(accentProvider.notifier).set(i),
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: habitPalette[i],
-                  child: ref.watch(accentProvider) == i
-                      ? const Icon(Icons.check, color: Colors.white, size: 18)
-                      : null,
-                ),
-              ),
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+        _ProfileHeader(signedIn: signedIn == true),
+        if (signedIn == true)
+          GroupCard(title: 'Sync', children: [
+            ListTile(
+              leading: const IconTile(
+                  icon: Icons.cloud_done_outlined, color: Color(0xFF3FA34D)),
+              title: Text(l.syncIsOn),
+              subtitle: Text(l.syncIsOnBody),
             ),
-        ]),
-        const SizedBox(height: 12),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.emoji_events_outlined),
-          title: Text(tr(context, 'Achievements')),
-          subtitle: Builder(builder: (_) {
-            final a = ref.watch(achievementsProvider);
-            return Text('${unlockedCount(a)} of ${a.length} unlocked');
-          }),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const AchievementsScreen())),
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.workspace_premium_outlined),
-          title: Text(tr(context, 'Habit Tracker Pro')),
-          subtitle: Text(ref.watch(proProvider) ? 'Active' : 'See what is planned'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => showPaywall(context),
-        ),
-        if (!kIsWeb)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(tr(context, 'Streak reminder')),
-            subtitle: const Text('At 20:00 if habits are still open'),
-            value: ref.watch(streakNudgeProvider),
-            onChanged: (v) async {
-              if (v) {
-                final ok =
-                    await ref.read(reminderServiceProvider).requestPermission();
-                if (!ok) return;
-              }
-              ref.read(streakNudgeProvider.notifier).set(v);
-            },
-          ),
-        if (!kIsWeb)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(tr(context, 'Weekly summary')),
-            subtitle: Text(tr(context, 'A reminder on Sunday evenings')),
-            value: ref.watch(weeklySummaryProvider),
-            onChanged: (v) async {
-              if (v) {
-                final ok =
-                    await ref.read(reminderServiceProvider).requestPermission();
-                if (!ok) return;
-              }
-              ref.read(weeklySummaryProvider.notifier).set(v);
-            },
-          ),
-        if (!kIsWeb)
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('App lock'),
-          subtitle: const Text('Ask for fingerprint, face or screen lock on open'),
-          value: ref.watch(appLockProvider),
-          onChanged: _setLock,
-        ),
-        const SizedBox(height: 8),
-        Text(l.language, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 10),
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          segments: [
-            const ButtonSegment(value: 'en', label: Text('English')),
-            const ButtonSegment(value: 'fr', label: Text('Français')),
-            const ButtonSegment(value: 'ar', label: Text('العربية')),
-          ],
-          selected: {locale?.languageCode ?? 'en'},
-          onSelectionChanged: (s) => ref
-              .read(localeProvider.notifier)
-              .set(Locale(s.first)),
-        ),
-        const SizedBox(height: 20),
-        Text(l.yourData, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.copy_all_outlined),
-          label: Text(l.copyJson),
-          onPressed: () async {
-            await Clipboard.setData(
-                ClipboardData(text: ref.read(exportJsonProvider)));
-            if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l.copiedToClipboard)));
-            }
-          },
-        ),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.ios_share_outlined),
-              label: Text(l.shareJson),
-              onPressed: () => _share('habit-tracker.json', 'application/json',
-                  ref.read(exportJsonProvider)),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.table_chart_outlined),
-              label: Text(l.shareCsv),
-              onPressed: () {
-                final habits = ref.read(habitsProvider).value ?? const [];
-                final logs = ref.read(logsProvider).value ?? const [];
-                _share(
-                    'habit-log.csv',
-                    'text/csv',
-                    logsToCsv(logs, {for (final h in habits) h.id: h.name}));
+            ListTile(
+              leading: const IconTile(icon: Icons.logout, color: Color(0xFF2D9CDB)),
+              title: Text(l.signOutKeep),
+              onTap: () async {
+                await ref.read(sessionProvider.notifier).signOut();
               },
             ),
-          ),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.style_outlined),
-              label: Text(tr(context, 'Export flashcards')),
-              onPressed: () => _share(
-                  'flashcards.tsv',
-                  'text/tab-separated-values',
-                  cardsToTsv(ref.read(cardsProvider).value ?? const [])),
+            ListTile(
+              leading: IconTile(
+                  icon: Icons.delete_outline,
+                  color: Theme.of(context).colorScheme.error),
+              title: const Text('Delete my server account'),
+              onTap: _deleteAccount,
+            ),
+          ])
+        else ...[
+          const SectionLabel('Sync'),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              leading: const IconTile(
+                  icon: Icons.cloud_sync_outlined, color: Color(0xFF2D9CDB)),
+              title: Text(_register ? l.createAccount : l.signInToSync,
+                  style: Theme.of(context).textTheme.titleMedium),
+              subtitle: Text(l.optionalAccount),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: InputDecoration(labelText: l.email),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _password,
+                  obscureText: true,
+                  decoration: InputDecoration(labelText: l.password),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_error!,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                ],
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _busy ? null : _submit,
+                    child: _busy
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(_register ? l.createAccount : l.signIn),
+                  ),
+                ),
+                if (!_register)
+                  TextButton(
+                      onPressed: _forgotPassword,
+                      child: const Text('Forgot password?')),
+                TextButton(
+                  onPressed: () => setState(() => _register = !_register),
+                  child: Text(_register ? l.alreadyHaveAccount : l.createAccount),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: OutlinedButton.icon(
-              icon: const Icon(Icons.grade_outlined),
-              label: Text(tr(context, 'Export grades')),
-              onPressed: () => _share('grades.csv', 'text/csv',
-                  marksToCsv(ref.read(marksProvider).value ?? const [])),
+        ],
+        GroupCard(title: 'Progress', children: [
+          ListTile(
+            leading: IconTile(icon: Icons.emoji_events_outlined, color: habitColor(7)),
+            title: Text(tr(context, 'Achievements')),
+            subtitle: Builder(builder: (_) {
+              final a = ref.watch(achievementsProvider);
+              return Text('${unlockedCount(a)} of ${a.length} unlocked');
+            }),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const AchievementsScreen())),
+          ),
+          ListTile(
+            leading: IconTile(icon: Icons.workspace_premium_outlined, color: habitColor(4)),
+            title: Text(tr(context, 'Habit Tracker Pro')),
+            subtitle: Text(ref.watch(proProvider) ? 'Active' : 'See what is planned'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showPaywall(context),
+          ),
+        ]),
+        GroupCard(
+            title: l.appearance,
+            padding: const EdgeInsets.all(16),
+            dividers: false,
+            children: [
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ThemeMode>(
+            segments: [
+              ButtonSegment(value: ThemeMode.system, label: Text(l.themeSystem)),
+              ButtonSegment(value: ThemeMode.light, label: Text(l.themeLight)),
+              ButtonSegment(value: ThemeMode.dark, label: Text(l.themeDark)),
+            ],
+            selected: {ref.watch(themeModeProvider)},
+            onSelectionChanged: (s) =>
+                ref.read(themeModeProvider.notifier).set(s.first),
+          ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 20, bottom: 10),
+              child: Text('Accent colour',
+                  style: Theme.of(context).textTheme.labelLarge),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              for (var i = 0; i < habitPalette.length; i++)
+                Semantics(
+                  label: 'Accent colour ${i + 1}',
+                  button: true,
+                  selected: ref.watch(accentProvider) == i,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => ref.read(accentProvider.notifier).set(i),
+                    child: CircleAvatar(
+                      radius: 16,
+                      backgroundColor: habitPalette[i],
+                      child: ref.watch(accentProvider) == i
+                          ? const Icon(Icons.check, color: Colors.white, size: 18)
+                          : null,
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 20, bottom: 10),
+              child: Text(l.language, style: Theme.of(context).textTheme.labelLarge),
+            ),
+          ),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: 'en', label: Text('English')),
+                ButtonSegment(value: 'fr', label: Text('Français')),
+                ButtonSegment(value: 'ar', label: Text('العربية')),
+              ],
+              selected: {locale?.languageCode ?? 'en'},
+              onSelectionChanged: (s) =>
+                  ref.read(localeProvider.notifier).set(Locale(s.first)),
             ),
           ),
         ]),
-        const SizedBox(height: 10),
-        OutlinedButton.icon(
-          icon: const Icon(Icons.restore_outlined),
-          label: const Text('Restore from backup (paste JSON)'),
-          onPressed: _restore,
-        ),
+        if (!kIsWeb)
+          GroupCard(title: 'Reminders and security', children: [
+            SwitchListTile(
+              secondary: IconTile(icon: Icons.local_fire_department_outlined, color: habitColor(2)),
+              title: Text(tr(context, 'Streak reminder')),
+              subtitle: const Text('At 20:00 if habits are still open'),
+              value: ref.watch(streakNudgeProvider),
+              onChanged: (v) async {
+                if (v) {
+                  final ok =
+                      await ref.read(reminderServiceProvider).requestPermission();
+                  if (!ok) return;
+                }
+                ref.read(streakNudgeProvider.notifier).set(v);
+              },
+            ),
+            SwitchListTile(
+              secondary: IconTile(icon: Icons.summarize_outlined, color: habitColor(6)),
+              title: Text(tr(context, 'Weekly summary')),
+              subtitle: Text(tr(context, 'A reminder on Sunday evenings')),
+              value: ref.watch(weeklySummaryProvider),
+              onChanged: (v) async {
+                if (v) {
+                  final ok =
+                      await ref.read(reminderServiceProvider).requestPermission();
+                  if (!ok) return;
+                }
+                ref.read(weeklySummaryProvider.notifier).set(v);
+              },
+            ),
+            SwitchListTile(
+              secondary: IconTile(icon: Icons.fingerprint, color: habitColor(5)),
+              title: const Text('App lock'),
+              subtitle: const Text('Ask for fingerprint, face or screen lock on open'),
+              value: ref.watch(appLockProvider),
+              onChanged: _setLock,
+            ),
+          ]),
+        GroupCard(title: l.yourData, padding: const EdgeInsets.all(14), children: [
+          Column(children: [
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.copy_all_outlined),
+                label: Text(l.copyJson),
+                onPressed: () async {
+                  await Clipboard.setData(
+                      ClipboardData(text: ref.read(exportJsonProvider)));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l.copiedToClipboard)));
+                  }
+                },
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.ios_share_outlined),
+                  label: Text(l.shareJson),
+                  onPressed: () => _share('habit-tracker.json', 'application/json',
+                      ref.read(exportJsonProvider)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.table_chart_outlined),
+                  label: Text(l.shareCsv),
+                  onPressed: () {
+                    final habits = ref.read(habitsProvider).value ?? const [];
+                    final logs = ref.read(logsProvider).value ?? const [];
+                    _share('habit-log.csv', 'text/csv',
+                        logsToCsv(logs, {for (final h in habits) h.id: h.name}));
+                  },
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.style_outlined),
+                  label: Text(tr(context, 'Export flashcards')),
+                  onPressed: () => _share(
+                      'flashcards.tsv',
+                      'text/tab-separated-values',
+                      cardsToTsv(ref.read(cardsProvider).value ?? const [])),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.grade_outlined),
+                  label: Text(tr(context, 'Export grades')),
+                  onPressed: () => _share('grades.csv', 'text/csv',
+                      marksToCsv(ref.read(marksProvider).value ?? const [])),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.restore_outlined),
+                label: const Text('Restore from backup (paste JSON)'),
+                onPressed: _restore,
+              ),
+            ),
+          ]),
+        ]),
         const SizedBox(height: 24),
         Text('Server: $apiBaseUrl',
             style: Theme.of(context).textTheme.bodySmall),
@@ -419,6 +465,49 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
   }
 }
 
+
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({required this.signedIn});
+  final bool signedIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final on = scheme.onPrimary;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [scheme.primary, Color.lerp(scheme.primary, scheme.tertiary, 0.65)!],
+        ),
+      ),
+      child: Row(children: [
+        CircleAvatar(
+          radius: 28,
+          backgroundColor: on.withValues(alpha: 0.2),
+          child: Icon(Icons.person_rounded, color: on, size: 30),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Your profile',
+                style: TextStyle(
+                    color: on, fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 2),
+            Text(
+                signedIn
+                    ? 'Synced across your devices'
+                    : 'Offline mode: your data stays on this phone',
+                style: TextStyle(color: on.withValues(alpha: 0.88))),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
 
 class _ResetInput {
   _ResetInput(this.email, this.token, this.newPassword);

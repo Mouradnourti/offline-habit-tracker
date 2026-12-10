@@ -14,6 +14,7 @@ import '../../domain/mood.dart';
 import '../../domain/stats.dart';
 import '../../domain/templates.dart';
 import '../providers.dart';
+import '../widgets/ui.dart';
 import '../theme.dart';
 import '../widgets/sync_indicator.dart';
 import 'archive_screen.dart';
@@ -365,22 +366,44 @@ class _HeroCard extends StatelessWidget {
     final on = scheme.onPrimary;
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.all(20),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(30),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [scheme.primary, Color.lerp(scheme.primary, scheme.tertiary, 0.6)!],
+          colors: [scheme.primary, Color.lerp(scheme.primary, scheme.tertiary, 0.65)!],
         ),
       ),
+      child: Stack(children: [
+        Positioned(
+            right: -40,
+            top: -50,
+            child: Container(
+                width: 170,
+                height: 170,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle, color: on.withValues(alpha: 0.09)))),
+        Positioned(
+            left: -30,
+            bottom: -60,
+            child: Container(
+                width: 130,
+                height: 130,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle, color: on.withValues(alpha: 0.07)))),
+        Padding(
+      padding: const EdgeInsets.all(22),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(greeting,
                   style: TextStyle(
-                      color: on, fontSize: 22, fontWeight: FontWeight.w700)),
+                      color: on,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5)),
               const SizedBox(height: 4),
               Text(allDone ? l.allDoneToday : quotes[quoteIndex(now)],
                   style: TextStyle(color: on.withValues(alpha: 0.85))),
@@ -389,13 +412,14 @@ class _HeroCard extends StatelessWidget {
           Semantics(
             label: l.doneOfTotal(done, total),
             child: SizedBox(
-              width: 64,
-              height: 64,
+              width: 72,
+              height: 72,
               child: Stack(alignment: Alignment.center, children: [
                 SizedBox.expand(
                   child: CircularProgressIndicator(
                     value: frac,
-                    strokeWidth: 7,
+                    strokeCap: StrokeCap.round,
+                    strokeWidth: 8,
                     color: on,
                     backgroundColor: on.withValues(alpha: 0.25),
                   ),
@@ -425,6 +449,8 @@ class _HeroCard extends StatelessWidget {
         const SizedBox(height: 4),
         Text(l.xpToNext(lvl.xpIntoLevel, lvl.xpForNext, lvl.level + 1),
             style: TextStyle(color: on.withValues(alpha: 0.8), fontSize: 12)),
+      ]),
+        ),
       ]),
     );
   }
@@ -469,15 +495,16 @@ class _MoodCard extends ConsumerWidget {
                     height: 52,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: current == m ? scheme.primaryContainer : null,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                          color: current == m
-                              ? scheme.primary
-                              : scheme.outlineVariant),
+                      color: current == m
+                          ? scheme.primaryContainer
+                          : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(18),
+                      border: current == m
+                          ? Border.all(color: scheme.primary, width: 2)
+                          : null,
                     ),
                     child: Text(moodEmojis[m - 1],
-                        style: const TextStyle(fontSize: 26)),
+                        style: TextStyle(fontSize: current == m ? 30 : 26)),
                   ),
                 ),
               ),
@@ -566,6 +593,12 @@ class _HabitCard extends ConsumerWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
+      color: done
+          ? Color.alphaBlend(
+              color.withValues(
+                  alpha: theme.brightness == Brightness.dark ? 0.14 : 0.08),
+              theme.cardTheme.color ?? theme.colorScheme.surface)
+          : null,
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => HabitDetailScreen(habitId: h.id))),
@@ -594,84 +627,64 @@ class _HabitCard extends ConsumerWidget {
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Container(
-                  width: 6,
-                  height: 44,
-                  decoration: BoxDecoration(
-                      color: color, borderRadius: BorderRadius.circular(3))),
-              const SizedBox(width: 14),
-              if (h.icon.isNotEmpty) ...[
-                Text(h.icon, style: const TextStyle(fontSize: 24)),
-                const SizedBox(width: 10),
-              ],
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(h.name,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 4),
-                  Row(children: [
-                    Icon(Icons.local_fire_department_rounded,
-                        size: 16,
-                        color: summary.streak > 0 ? Colors.orange : Colors.grey),
-                    const SizedBox(width: 4),
-                    Flexible(
-                        child: Text(subtitle.toString(),
-                            style: theme.textTheme.bodySmall,
-                            overflow: TextOverflow.ellipsis)),
-                  ]),
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+          child: Row(children: [
+            IconTile(
+                emoji: h.icon,
+                letter: h.name.isEmpty ? '?' : h.name.characters.first.toUpperCase(),
+                color: color,
+                size: 50),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(h.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium),
+                const SizedBox(height: 3),
+                Row(children: [
+                  Icon(Icons.local_fire_department_rounded,
+                      size: 16,
+                      color: summary.streak > 0
+                          ? Colors.orange
+                          : theme.colorScheme.outline),
+                  const SizedBox(width: 4),
+                  Flexible(
+                      child: Text(subtitle.toString(),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant),
+                          overflow: TextOverflow.ellipsis)),
                 ]),
-              ),
-              if (skipped)
-                Padding(
-                    padding: const EdgeInsets.only(right: 12),
-                    child: Chip(label: Text(l.skipped)))
-              else if (!h.isMeasured)
-                IconButton.filledTonal(
-                  tooltip: done ? l.markNotDone : l.markDone,
-                  isSelected: done,
-                  style: IconButton.styleFrom(
-                    backgroundColor: done ? color : null,
-                    foregroundColor: done ? Colors.white : null,
-                  ),
-                  icon: Icon(done ? Icons.check_rounded : Icons.circle_outlined),
-                  onPressed: scheduled || done ? toggle : null,
-                )
-              else
-                IconButton.filledTonal(
-                  tooltip: h.kind == HabitKind.duration ? 'Add 5 minutes' : 'Add one',
-                  style: IconButton.styleFrom(
-                    backgroundColor: done ? color : null,
-                    foregroundColor: done ? Colors.white : null,
-                  ),
-                  icon: Icon(done ? Icons.check_rounded : Icons.add),
-                  onPressed: scheduled || done
-                      ? () => addAmount(h.kind == HabitKind.duration ? 5 : 1)
-                      : null,
-                ),
-            ]),
-            if (h.isMeasured && !skipped) ...[
-              const SizedBox(height: 10),
-              Row(children: [
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      minHeight: 8,
-                      value: (summary.todayValue / h.target).clamp(0.0, 1.0),
-                      color: color,
-                      backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text('${summary.todayValue} / ${h.target} ${_unit(h)}',
-                    style: theme.textTheme.bodySmall),
+                if (h.isMeasured && !skipped) ...[
+                  const SizedBox(height: 3),
+                  Text('${summary.todayValue} / ${h.target} ${_unit(h)}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                          color: color, fontWeight: FontWeight.w800)),
+                ],
               ]),
-            ],
+            ),
+            if (skipped)
+              Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Chip(label: Text(l.skipped)))
+            else if (!h.isMeasured)
+              CheckButton(
+                color: color,
+                done: done,
+                tooltip: done ? l.markNotDone : l.markDone,
+                onTap: scheduled || done ? toggle : null,
+              )
+            else
+              CheckButton(
+                color: color,
+                done: done,
+                idleIcon: Icons.add_rounded,
+                progress: (summary.todayValue / h.target).clamp(0.0, 1.0),
+                tooltip: h.kind == HabitKind.duration ? 'Add 5 minutes' : 'Add one',
+                onTap: scheduled || done
+                    ? () => addAmount(h.kind == HabitKind.duration ? 5 : 1)
+                    : null,
+              ),
           ]),
         ),
       ),
