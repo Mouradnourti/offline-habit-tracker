@@ -1,3 +1,4 @@
+import 'challenges_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,7 +18,13 @@ class GoalsScreen extends ConsumerWidget {
       for (final h in ref.watch(habitsProvider).value ?? const <Habit>[]) h.id: h
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('Goals')),
+      appBar: AppBar(title: const Text('Goals'), actions: [
+        TextButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const ChallengesScreen())),
+            icon: const Icon(Icons.local_fire_department_outlined),
+            label: const Text('Challenges')),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => const GoalFormScreen())),

@@ -18,6 +18,7 @@ class StatsScreen extends ConsumerStatefulWidget {
 
 class _StatsScreenState extends ConsumerState<StatsScreen> {
   int _days = 7;
+  bool _year = false;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +30,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final today = items.isEmpty ? DateTime.now() : items.first.today;
     final byHabit = [for (final s in items) s.completedDays];
     final week = countsFor(byHabit, today, 7);
-    final heat = countsFor(byHabit, today, 84);
+    final heat = countsFor(byHabit, today, _year ? 364 : 84);
 
     return Scaffold(
       appBar: AppBar(title: Text(l.stats)),
@@ -78,8 +79,23 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.last12Weeks,
-                    style: Theme.of(context).textTheme.titleMedium),
+                Row(children: [
+                  Expanded(
+                    child: Text(_year ? 'Last year' : l.last12Weeks,
+                        style: Theme.of(context).textTheme.titleMedium),
+                  ),
+                  SegmentedButton<bool>(
+                    showSelectedIcon: false,
+                    style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact),
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('12 wk')),
+                      ButtonSegment(value: true, label: Text('1 yr')),
+                    ],
+                    selected: {_year},
+                    onSelectionChanged: (v) => setState(() => _year = v.first),
+                  ),
+                ]),
                 const SizedBox(height: 12),
                 ActivityHeatmap(data: heat, maxCount: maxOf(heat)),
               ]),

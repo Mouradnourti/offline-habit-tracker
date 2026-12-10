@@ -29,6 +29,33 @@ DateTime nextOccurrence(DateTime now, int hour, int minute) {
   return today.isAfter(now) ? today : DateTime(now.year, now.month, now.day + 1, hour, minute);
 }
 
+/// When to notify for a class: [lead] minutes before it starts, as a weekday
+/// plus time of day. A class at 00:05 with a 10 minute lead notifies the day
+/// before. [weekday] is 1 = Monday ... 7 = Sunday.
+({int weekday, int hour, int minute}) classReminderTime(
+    int weekday, int startMin, int lead) {
+  var m = startMin - lead;
+  var d = weekday;
+  if (m < 0) {
+    m += 24 * 60;
+    d = d == 1 ? 7 : d - 1;
+  }
+  return (weekday: d, hour: m ~/ 60, minute: m % 60);
+}
+
+/// The next moment on [weekday] at [hour]:[minute] strictly after [now].
+DateTime nextWeekly(DateTime now, int weekday, int hour, int minute) {
+  var d = DateTime(now.year, now.month, now.day, hour, minute);
+  d = d.add(Duration(days: (weekday - now.weekday) % 7));
+  // add() across a DST change can shift the hour; rebuild from the date parts.
+  d = DateTime(d.year, d.month, d.day, hour, minute);
+  return d.isAfter(now) ? d : DateTime(d.year, d.month, d.day + 7, hour, minute);
+}
+
+/// Stable positive notification id for a class (distinct from habit ids).
+int lessonNotificationId(String lessonId) =>
+    ('class:$lessonId').hashCode & 0x7fffffff;
+
 const snoozeActionId = 'snooze';
 const snoozeMinutes = 10;
 
@@ -172,6 +199,53 @@ class ReminderService {
       }
     }
   }
+
+  static const _classIdsKey = 'class_reminder_ids';
+
+  /// Makes the scheduled class reminders match [lessons]: cancels whatever was
+  /// scheduled before and, when [enabled], schedules one weekly notification
+  /// per class, [lead] minutes before it starts.
+  Future<void> syncLessons(
+    List<({String id, String subject, int weekday, int startMin, String room})>
+        lessons, {
+    required bool enabled,
+    int lead = 10,
+    String Function(String subject, int lead, String room)? text,
+  }) async {
+    if (kIsWeb) return;
+    await init();
+    for (final id in _prefs.getStringList(_classIdsKey) ?? const <String>[]) {
+      await _plugin.cancel(id: lessonNotificationId(id));
+    }
+    if (!enabled) {
+      await _prefs.remove(_classIdsKey);
+      return;
+    }
+    for (final l in lessons) {
+      final t = classReminderTime(l.weekday, l.startMin, lead);
+      final next = nextWeekly(DateTime.now(), t.weekday, t.hour, t.minute);
+      await _plugin.zonedSchedule(
+        id: lessonNotificationId(l.id),
+        title: l.subject,
+        body: text != null
+            ? text(l.subject, lead, l.room)
+            : 'Class in $lead min${l.room.isEmpty ? '' : ' · ${l.room}'}',
+        scheduledDate: tz.TZDateTime.from(next, tz.local),
+        notificationDetails: const NotificationDetails(android: classChannel),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+      );
+    }
+    await _prefs.setStringList(_classIdsKey, [for (final l in lessons) l.id]);
+  }
+
+  static const classChannel = AndroidNotificationDetails(
+    'class_reminders',
+    'Class reminders',
+    channelDescription: 'A heads-up before each class in your timetable',
+    importance: Importance.high,
+    priority: Priority.high,
+  );
 
   Future<void> _schedule(
       String habitId, String name, int hour, int minute, String body) async {

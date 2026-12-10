@@ -13,6 +13,7 @@ import '../data/repositories/conflict_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../data/repositories/local_sync_store.dart';
 import '../domain/planner.dart';
+import '../domain/challenges.dart';
 import '../domain/insights.dart';
 import '../domain/level.dart';
 import '../domain/mood.dart';
@@ -222,7 +223,7 @@ class GoalProgress {
 /// Goals as shown on the Goals tab (exams live in the study planner instead).
 final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
   final goals = (ref.watch(goalsProvider).value ?? const [])
-      .where((g) => g.unit != examUnit)
+      .where((g) => g.unit != examUnit && g.unit != challengeUnit)
       .toList();
   final logs = ref.watch(logsProvider).value ?? const [];
   final habits = ref.watch(habitsProvider).value ?? const [];
@@ -244,6 +245,47 @@ final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
             since: dateKey(DateTime(c.year, c.month, c.day)));
       }()),
   ];
+});
+
+// ---- challenges ----
+
+class ChallengeEntry {
+  ChallengeEntry(this.goal, this.progress, this.habit);
+  final Goal goal;
+  final ChallengeProgress progress;
+  final Habit? habit;
+}
+
+/// Challenges that were started (goals with unit 'challenge'), newest first.
+final challengesProvider = Provider<List<ChallengeEntry>>((ref) {
+  final goals = (ref.watch(goalsProvider).value ?? const <Goal>[])
+      .where((g) => g.unit == challengeUnit && g.deadline != null)
+      .toList();
+  final logs = ref.watch(logsProvider).value ?? const <HabitLog>[];
+  final habits = {
+    for (final h in ref.watch(habitsProvider).value ?? const <Habit>[]) h.id: h
+  };
+  final today = dateKey(DateTime.now());
+  return [
+    for (final g in goals)
+      () {
+        final end = parseDateKey(g.deadline!);
+        final start = dateKey(addDays(end, -(g.targetValue - 1)));
+        final done = {
+          for (final l in logs)
+            if (l.habitId == g.habitId && l.completed && !l.skipped && l.deletedAt == null)
+              l.date
+        };
+        return ChallengeEntry(
+            g,
+            challengeProgress(
+                total: g.targetValue,
+                completedDays: done,
+                startDay: start,
+                today: today),
+            habits[g.habitId]);
+      }()
+  ]..sort((a, b) => b.goal.createdAt.compareTo(a.goal.createdAt));
 });
 
 // ---- study planner and flashcards ----
@@ -646,3 +688,19 @@ class ProNotifier extends Notifier<bool> {
 }
 
 final proProvider = NotifierProvider<ProNotifier, bool>(ProNotifier.new);
+
+/// Whether to notify a few minutes before each class. Device-only setting.
+class ClassRemindersNotifier extends Notifier<bool> {
+  static const _key = 'class_reminders';
+
+  @override
+  bool build() => ref.read(prefsProvider).getBool(_key) ?? false;
+
+  void set(bool v) {
+    state = v;
+    ref.read(prefsProvider).setBool(_key, v);
+  }
+}
+
+final classRemindersProvider =
+    NotifierProvider<ClassRemindersNotifier, bool>(ClassRemindersNotifier.new);

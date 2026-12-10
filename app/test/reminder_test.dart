@@ -33,4 +33,32 @@ void main() {
     expect(parsePayload(null), isNull);
     expect(parsePayload('garbage'), isNull);
   });
+
+  test('class reminder is a few minutes before, rolling back over midnight', () {
+    final a = classReminderTime(3, 9 * 60, 10);
+    expect((a.weekday, a.hour, a.minute), (3, 8, 50));
+    final b = classReminderTime(1, 5, 10); // Monday 00:05 -> Sunday 23:55
+    expect((b.weekday, b.hour, b.minute), (7, 23, 55));
+    final c = classReminderTime(4, 5, 10); // Thursday -> Wednesday
+    expect((c.weekday, c.hour, c.minute), (3, 23, 55));
+  });
+
+  test('next weekly occurrence', () {
+    // Wed 2026-03-11 10:00
+    final now = DateTime(2026, 3, 11, 10, 0);
+    expect(DateTime(2026, 3, 11).weekday, 3);
+    expect(nextWeekly(now, 3, 11, 0), DateTime(2026, 3, 11, 11, 0)); // later today
+    expect(nextWeekly(now, 3, 9, 0), DateTime(2026, 3, 18, 9, 0)); // passed: next week
+    expect(nextWeekly(now, 3, 10, 0), DateTime(2026, 3, 18, 10, 0)); // not "now"
+    expect(nextWeekly(now, 5, 8, 0), DateTime(2026, 3, 13, 8, 0)); // Friday
+    expect(nextWeekly(now, 1, 8, 0), DateTime(2026, 3, 16, 8, 0)); // Monday
+    expect(nextWeekly(DateTime(2026, 3, 30, 12), 3, 8, 0), DateTime(2026, 4, 1, 8, 0)); // month end
+  });
+
+  test('class notification ids are stable and differ from the habit id', () {
+    expect(lessonNotificationId('x'), lessonNotificationId('x'));
+    expect(lessonNotificationId('x'), isNot(notificationIdFor('x')));
+    expect(lessonNotificationId('x'), isNonNegative);
+  });
 }
+

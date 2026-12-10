@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/models.dart';
 import '../l10n/app_localizations.dart';
+import 'providers.dart';
 import 'screens/account_screen.dart';
 import 'screens/goals_screen.dart';
 import 'screens/home_screen.dart';
@@ -22,6 +24,25 @@ class _MainShellState extends ConsumerState<MainShell> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+
+    // Keep class notifications in step with the timetable and the setting.
+    void syncClassReminders() {
+      final lessons = ref.read(lessonsProvider).value ?? const <Lesson>[];
+      ref.read(reminderServiceProvider).syncLessons([
+        for (final x in lessons)
+          (
+            id: x.id,
+            subject: x.subject,
+            weekday: x.weekday,
+            startMin: x.startMin,
+            room: x.room
+          )
+      ], enabled: ref.read(classRemindersProvider));
+    }
+
+    ref.listen(lessonsProvider, (_, _) => syncClassReminders());
+    ref.listen(classRemindersProvider, (_, _) => syncClassReminders());
+
     return Scaffold(
       body: IndexedStack(index: _index, children: const [
         HomeScreen(),

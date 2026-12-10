@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -382,7 +383,26 @@ class TimetableScreen extends ConsumerWidget {
     final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
     final today = DateTime.now().weekday;
     return Scaffold(
-      appBar: AppBar(title: const Text('Timetable')),
+      appBar: AppBar(title: const Text('Timetable'), actions: [
+        if (!kIsWeb)
+          Row(children: [
+            const Text('Remind me'),
+            Switch(
+              value: ref.watch(classRemindersProvider),
+              onChanged: (v) async {
+                if (v) {
+                  final ok = await ref.read(reminderServiceProvider).requestPermission();
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                        content: Text('Notifications are turned off for this app.')));
+                    return;
+                  }
+                }
+                ref.read(classRemindersProvider.notifier).set(v);
+              },
+            ),
+          ]),
+      ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const LessonFormScreen())),

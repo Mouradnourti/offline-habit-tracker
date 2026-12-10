@@ -3,11 +3,12 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../domain/challenges.dart';
 import '../../domain/mood.dart';
 import '../../domain/models.dart';
 import '../../domain/srs.dart';
 import '../../domain/school.dart';
-import '../../domain/stats.dart' show dateKey;
+import '../../domain/stats.dart' show addDays, dateKey, parseDateKey;
 import '../db/app_database.dart';
 
 const _logNamespace = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'; // Namespace.url
@@ -678,6 +679,29 @@ class HabitRepository {
             due: next.due,
             updatedAt: _now())
         .toCompanion(SyncStatus.pending));
+  }
+
+  /// Starts a challenge today: creates its habit and a goal that tracks the
+  /// days. Returns the goal.
+  Future<Goal> startChallenge(ChallengeTemplate t, {String? today}) async {
+    final start = today ?? dateKey(_now().toLocal());
+    final habit = await createHabit(
+      name: t.habitName,
+      kind: t.kind,
+      target: t.target,
+      unit: t.unit,
+      category: t.category,
+      color: t.color,
+      icon: t.emoji,
+    );
+    final end = dateKey(addDays(parseDateKey(start), t.days - 1));
+    return createGoal(
+      title: t.title,
+      habitId: habit.id,
+      unit: challengeUnit,
+      targetValue: t.days,
+      deadline: end,
+    );
   }
 
   /// Create or update the log for [habitId] on [date] ('yyyy-MM-dd').
