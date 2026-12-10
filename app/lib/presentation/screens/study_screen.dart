@@ -1,3 +1,4 @@
+import '../../l10n/extra.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,7 @@ import '../../domain/srs.dart';
 import '../../domain/stats.dart';
 import '../providers.dart';
 import '../theme.dart';
+import 'homework_screens.dart';
 import 'school_screens.dart';
 
 /// Study hub: today's card review, exam planner and the card library.
@@ -23,23 +25,34 @@ class StudyScreen extends ConsumerWidget {
     final exams = ref.watch(examsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Study')),
+      appBar: AppBar(title: Text(tr(context, 'Study'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         _ReviewCard(dueCount: due.length, total: cards.length),
         const SizedBox(height: 12),
         const _ClassesCard(),
         const SizedBox(height: 8),
         const _GradesCard(),
+        const SizedBox(height: 8),
+        const _HomeworkCard(),
+        const SizedBox(height: 8),
+        Card(
+          child: ListTile(
+            leading: Icon(Icons.history, color: theme.colorScheme.primary),
+            title: Text(tr(context, 'Study history')),
+            subtitle: Text(tr(context, 'What you studied, day by day.')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(context, const StudyHistoryScreen()),
+          ),
+        ),
         const SizedBox(height: 20),
         _SectionHeader(
-          title: 'Exams',
-          actionLabel: 'Add exam',
+          title: tr(context, 'Exams'),
+          actionLabel: tr(context, 'Add exam'),
           onAction: () => _open(context, const ExamFormScreen()),
         ),
         if (exams.isEmpty)
-          const _Hint(
-              'Add an exam date and how many hours you want to study. '
-              'You get a daily target that adapts as the days pass.')
+          _Hint(tr(context,
+              'Add an exam date and how many hours you want to study. You get a daily target that adapts as the days pass.'))
         else
           for (final e in exams) ...[
             _ExamCard(entry: e),
@@ -47,17 +60,24 @@ class StudyScreen extends ConsumerWidget {
           ],
         const SizedBox(height: 12),
         _SectionHeader(
-          title: 'Flashcards',
-          actionLabel: 'Add card',
+          title: tr(context, 'Flashcards'),
+          actionLabel: tr(context, 'Add card'),
           onAction: () => _open(context, const CardFormScreen()),
-          extra: TextButton(
-              onPressed: () => _importCards(context, ref),
-              child: const Text('Import')),
+          extra: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (cards.isNotEmpty)
+              IconButton(
+                tooltip: tr(context, 'Flashcard stats'),
+                icon: const Icon(Icons.insights_outlined),
+                onPressed: () => _open(context, const DeckStatsScreen()),
+              ),
+            TextButton(
+                onPressed: () => _importCards(context, ref),
+                child: Text(tr(context, 'Import'))),
+          ]),
         ),
         if (cards.isEmpty)
-          const _Hint(
-              'Make cards for anything you need to remember. The app shows '
-              'each one again just before you would forget it.')
+          _Hint(tr(context,
+              'Make cards for anything you need to remember. The app shows each one again just before you would forget it.'))
         else ...[
           for (final d in _decks(cards)) _DeckTile(deck: d),
           Padding(
@@ -188,7 +208,7 @@ class _ReviewCard extends StatelessWidget {
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const ReviewScreen())),
               icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Start review'),
+              label: Text(tr(context, 'Start review')),
             ),
           ],
         ]),
@@ -428,7 +448,7 @@ class _ExamFormScreenState extends ConsumerState<ExamFormScreen> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.event),
             title: Text(_date ?? 'Exam date'),
-            subtitle: const Text('Tap to choose'),
+            subtitle: Text(tr(context, 'Tap to choose')),
             onTap: _pickDate,
           ),
           const SizedBox(height: 8),
@@ -458,7 +478,7 @@ class _ExamFormScreenState extends ConsumerState<ExamFormScreen> {
             onChanged: (v) => setState(() => _habitId = v),
           ),
           const SizedBox(height: 28),
-          FilledButton(onPressed: _save, child: const Text('Save')),
+          FilledButton(onPressed: _save, child: Text(tr(context, 'Save'))),
         ]),
       ),
     );
@@ -487,14 +507,14 @@ class DeckScreen extends ConsumerWidget {
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => ReviewScreen(cramDeck: deck))),
                 icon: const Icon(Icons.bolt),
-                label: const Text('Cram')),
+                label: Text(tr(context, 'Cram'))),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => CardFormScreen(deck: deck))),
         icon: const Icon(Icons.add),
-        label: const Text('Add card'),
+        label: Text(tr(context, 'Add card')),
       ),
       body: cards.isEmpty
           ? const Center(child: Text('No cards in this deck.'))
@@ -637,12 +657,12 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
                 (v == null || v.trim().isEmpty) ? 'Enter the answer' : null,
           ),
           const SizedBox(height: 20),
-          FilledButton(onPressed: () => _save(), child: const Text('Save')),
+          FilledButton(onPressed: () => _save(), child: Text(tr(context, 'Save'))),
           if (!editing) ...[
             const SizedBox(height: 8),
             OutlinedButton(
                 onPressed: () => _save(another: true),
-                child: const Text('Save and add another')),
+                child: Text(tr(context, 'Save and add another'))),
           ],
         ]),
       ),
@@ -707,7 +727,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
 
     if (card == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Review')),
+        appBar: AppBar(title: Text(tr(context, 'Review'))),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
@@ -725,7 +745,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
               const SizedBox(height: 24),
               FilledButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Done')),
+                  child: Text(tr(context, 'Done'))),
             ]),
           ),
         ),
@@ -798,7 +818,7 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   width: double.infinity,
                   child: FilledButton(
                       onPressed: () => setState(() => _revealed = true),
-                      child: const Text('Show answer')))
+                      child: Text(tr(context, 'Show answer'))))
             else
               Row(children: [
                 for (final g in Grade.values)
@@ -853,7 +873,7 @@ class _ImportDialogState extends State<_ImportDialog> {
   Widget build(BuildContext context) {
     final preview = parseCardsCsv(_text.text, defaultDeck: _deck.text.trim());
     return AlertDialog(
-      title: const Text('Import flashcards'),
+      title: Text(tr(context, 'Import flashcards')),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text(
@@ -883,13 +903,38 @@ class _ImportDialogState extends State<_ImportDialog> {
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
         FilledButton(
             onPressed: preview.cards.isEmpty
                 ? null
                 : () => Navigator.pop(context, preview),
-            child: const Text('Import')),
+            child: Text(tr(context, 'Import'))),
       ],
+    );
+  }
+}
+
+class _HomeworkCard extends ConsumerWidget {
+  const _HomeworkCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = ref.watch(assignmentsProvider).where((a) => !a.done).length;
+    final soon = ref.watch(dueSoonProvider).length;
+    return Card(
+      child: ListTile(
+        leading: Icon(Icons.assignment_outlined,
+            color: Theme.of(context).colorScheme.primary),
+        title: Text(tr(context, 'Homework')),
+        subtitle: Text(open == 0
+            ? 'Keep track of assignments and due dates.'
+            : soon > 0
+                ? '$open open, $soon due soon'
+                : '$open open'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const AssignmentsScreen())),
+      ),
     );
   }
 }
@@ -952,7 +997,7 @@ class _GradesCard extends ConsumerWidget {
     return Card(
       child: ListTile(
         leading: Icon(Icons.grade_outlined, color: theme.colorScheme.primary),
-        title: const Text('Grades'),
+        title: Text(tr(context, 'Grades')),
         subtitle: Text(overall == null
             ? 'Track your marks and averages.'
             : 'Average ${overall.toStringAsFixed(overall.truncateToDouble() == overall ? 0 : 1)}% '

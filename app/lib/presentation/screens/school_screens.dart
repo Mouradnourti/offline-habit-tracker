@@ -1,3 +1,4 @@
+import '../../l10n/extra.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,12 +36,12 @@ class GradesScreen extends ConsumerWidget {
     final overall = overallAverage(subjects);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Grades')),
+      appBar: AppBar(title: Text(tr(context, 'Grades'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const MarkFormScreen())),
         icon: const Icon(Icons.add),
-        label: const Text('Add mark'),
+        label: Text(tr(context, 'Add mark')),
       ),
       body: marks.isEmpty
           ? const Center(
@@ -365,7 +366,7 @@ class _MarkFormScreenState extends ConsumerState<MarkFormScreen> {
             onTap: _pickDate,
           ),
           const SizedBox(height: 20),
-          FilledButton(onPressed: _save, child: const Text('Save')),
+          FilledButton(onPressed: _save, child: Text(tr(context, 'Save'))),
         ]),
       ),
     );
@@ -383,10 +384,10 @@ class TimetableScreen extends ConsumerWidget {
     final lessons = ref.watch(lessonsProvider).value ?? const <Lesson>[];
     final today = DateTime.now().weekday;
     return Scaffold(
-      appBar: AppBar(title: const Text('Timetable'), actions: [
+      appBar: AppBar(title: Text(tr(context, 'Timetable')), actions: [
         if (!kIsWeb)
           Row(children: [
-            const Text('Remind me'),
+            Text(tr(context, 'Remind me')),
             Switch(
               value: ref.watch(classRemindersProvider),
               onChanged: (v) async {
@@ -407,7 +408,7 @@ class TimetableScreen extends ConsumerWidget {
         onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const LessonFormScreen())),
         icon: const Icon(Icons.add),
-        label: const Text('Add class'),
+        label: Text(tr(context, 'Add class')),
       ),
       body: lessons.isEmpty
           ? const Center(
@@ -569,7 +570,7 @@ class _LessonFormScreenState extends ConsumerState<LessonFormScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.schedule),
                 title: Text(formatMinutes(_start)),
-                subtitle: const Text('Starts'),
+                subtitle: Text(tr(context, 'Starts')),
                 onTap: () => _pick(true),
               ),
             ),
@@ -578,7 +579,7 @@ class _LessonFormScreenState extends ConsumerState<LessonFormScreen> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.schedule),
                 title: Text(formatMinutes(_end)),
-                subtitle: const Text('Ends'),
+                subtitle: Text(tr(context, 'Ends')),
                 onTap: () => _pick(false),
               ),
             ),
@@ -590,7 +591,7 @@ class _LessonFormScreenState extends ConsumerState<LessonFormScreen> {
                 const InputDecoration(labelText: 'Room (optional)', hintText: 'B2'),
           ),
           const SizedBox(height: 24),
-          FilledButton(onPressed: _save, child: const Text('Save')),
+          FilledButton(onPressed: _save, child: Text(tr(context, 'Save'))),
         ]),
       ),
     );

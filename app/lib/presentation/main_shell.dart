@@ -40,7 +40,15 @@ class _MainShellState extends ConsumerState<MainShell> {
       ], enabled: ref.read(classRemindersProvider));
     }
 
-    ref.listen(lessonsProvider, (_, _) => syncClassReminders());
+    void syncWeekly() => ref
+        .read(reminderServiceProvider)
+        .syncWeeklySummary(enabled: ref.read(weeklySummaryProvider));
+
+    ref.listen(lessonsProvider, (_, _) {
+      syncClassReminders();
+      syncWeekly();
+    });
+    ref.listen(weeklySummaryProvider, (_, _) => syncWeekly());
     ref.listen(classRemindersProvider, (_, _) => syncClassReminders());
 
     return Scaffold(

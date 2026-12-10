@@ -1,3 +1,6 @@
+import '../../l10n/extra.dart';
+import '../../domain/achievements.dart' show unlockedCount;
+import 'homework_screens.dart';
 import 'pro_screen.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:local_auth/local_auth.dart';
@@ -268,12 +271,39 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         const SizedBox(height: 12),
         ListTile(
           contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.emoji_events_outlined),
+          title: Text(tr(context, 'Achievements')),
+          subtitle: Builder(builder: (_) {
+            final a = ref.watch(achievementsProvider);
+            return Text('${unlockedCount(a)} of ${a.length} unlocked');
+          }),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const AchievementsScreen())),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.workspace_premium_outlined),
-          title: const Text('Habit Tracker Pro'),
+          title: Text(tr(context, 'Habit Tracker Pro')),
           subtitle: Text(ref.watch(proProvider) ? 'Active' : 'See what is planned'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showPaywall(context),
         ),
+        if (!kIsWeb)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(tr(context, 'Weekly summary')),
+            subtitle: Text(tr(context, 'A reminder on Sunday evenings')),
+            value: ref.watch(weeklySummaryProvider),
+            onChanged: (v) async {
+              if (v) {
+                final ok =
+                    await ref.read(reminderServiceProvider).requestPermission();
+                if (!ok) return;
+              }
+              ref.read(weeklySummaryProvider.notifier).set(v);
+            },
+          ),
         if (!kIsWeb)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -403,7 +433,7 @@ class _ResetDialogState extends State<_ResetDialog> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+              child: Text(tr(context, 'Cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(
                   context,
@@ -444,7 +474,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+              child: Text(tr(context, 'Cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(context, _password.text),
               child: const Text('Delete')),
@@ -483,7 +513,7 @@ class _RestoreDialogState extends State<_RestoreDialog> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel')),
+              child: Text(tr(context, 'Cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(context, _c.text),
               child: const Text('Restore')),

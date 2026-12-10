@@ -1,3 +1,5 @@
+import '../../domain/assignments.dart';
+import '../../domain/planner.dart';
 import '../../domain/pro.dart';
 import 'pro_screen.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +25,64 @@ import 'habit_form_screen.dart';
 import 'sync_status_screen.dart';
 import 'weekly_review_screen.dart';
 import 'journal_screen.dart';
+
+/// Exam countdown and homework that is due soon; hidden when there is none.
+class _StudyTodayCard extends ConsumerWidget {
+  const _StudyTodayCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final exams = [
+      for (final e in ref.watch(examsProvider))
+        if (e.plan.status != ExamStatus.passed && e.plan.daysLeft <= 30) e
+    ];
+    final due = ref.watch(dueSoonProvider);
+    if (exams.isEmpty && due.isEmpty) return const SizedBox.shrink();
+    final today = dateKey(DateTime.now());
+    String exam(ExamEntry e) {
+      final d = e.plan.daysLeft;
+      final when = d == 0 ? 'today' : d == 1 ? 'tomorrow' : 'in $d days';
+      final todo = e.plan.status == ExamStatus.done
+          ? 'plan complete'
+          : '${_hm(e.plan.dailyMinutes)} to study today';
+      return '${e.goal.title} $when · $todo';
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Card(
+        color: theme.colorScheme.secondaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final e in exams.take(2))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(children: [
+                  const Text('🎯 '),
+                  Expanded(child: Text(exam(e))),
+                ]),
+              ),
+            for (final a in due.take(3))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(children: [
+                  const Text('📌 '),
+                  Expanded(
+                      child: Text(
+                          '${a.task}${a.subject.isEmpty ? '' : ' (${a.subject})'} · ${dueLabel(a.daysUntil(today)).toLowerCase()}')),
+                ]),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  static String _hm(int m) =>
+      m < 60 ? '$m min' : '${m ~/ 60} h${m % 60 == 0 ? '' : ' ${m % 60} min'}';
+}
 
 enum _More { review, focus, journal, archive, syncStatus }
 
@@ -198,7 +258,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       xp: all.fold(0, (n, s) => n + s.completedDays.length),
                       bestStreak: all.fold(0, (m, s) => s.streak > m ? s.streak : m));
                 }
-                if (i == 1) return const _MoodCard();
+                if (i == 1) {
+                  return const Column(children: [
+                    _MoodCard(),
+                    _StudyTodayCard(),
+                  ]);
+                }
                 if (i == 2) {
                   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [

@@ -13,6 +13,8 @@ import '../data/repositories/conflict_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../data/repositories/local_sync_store.dart';
 import '../domain/planner.dart';
+import '../domain/achievements.dart';
+import '../domain/assignments.dart';
 import '../domain/challenges.dart';
 import '../domain/insights.dart';
 import '../domain/level.dart';
@@ -20,6 +22,7 @@ import '../domain/mood.dart';
 import '../domain/models.dart';
 import '../domain/review.dart';
 import '../domain/school.dart';
+import '../domain/study_history.dart';
 import '../domain/stats.dart';
 import '../domain/sync/sync_coordinator.dart';
 import '../domain/sync/sync_engine.dart';
@@ -223,7 +226,9 @@ class GoalProgress {
 /// Goals as shown on the Goals tab (exams live in the study planner instead).
 final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
   final goals = (ref.watch(goalsProvider).value ?? const [])
-      .where((g) => g.unit != examUnit && g.unit != challengeUnit)
+      .where((g) => g.unit != examUnit &&
+          g.unit != challengeUnit &&
+          !isAssignmentUnit(g.unit))
       .toList();
   final logs = ref.watch(logsProvider).value ?? const [];
   final habits = ref.watch(habitsProvider).value ?? const [];
@@ -245,6 +250,73 @@ final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
             since: dateKey(DateTime(c.year, c.month, c.day)));
       }()),
   ];
+});
+
+// ---- assignments ----
+
+/// All assignments (open first, soonest due), read from the goals table.
+final assignmentsProvider = Provider<List<Assignment>>((ref) {
+  final goals = ref.watch(goalsProvider).value ?? const <Goal>[];
+  return sortAssignments([
+    for (final g in goals) ?assignmentFromGoal(g),
+  ]);
+});
+
+/// Overdue or due within 3 days.
+final dueSoonProvider = Provider<List<Assignment>>((ref) =>
+    dueSoon(ref.watch(assignmentsProvider), dateKey(DateTime.now())));
+
+// ---- study history, deck stats, achievements ----
+
+final studyEntriesProvider = Provider<List<StudyEntry>>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  return [
+    for (final s in items)
+      if (s.habit.kind == HabitKind.duration)
+        for (final l in s.logsByDate.values)
+          if (l.value > 0 && !l.skipped)
+            (date: l.date, habitId: s.habit.id, minutes: l.value)
+  ];
+});
+
+final deckStatsProvider = Provider<DeckStats>((ref) => deckStats(
+    ref.watch(cardsProvider).value ?? const <Flashcard>[],
+    dateKey(DateTime.now())));
+
+final achievementsProvider = Provider<List<Achievement>>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  final logs = ref.watch(logsProvider).value ?? const <HabitLog>[];
+  final cards = ref.watch(cardsProvider).value ?? const <Flashcard>[];
+  var best = 0, checkIns = 0, minutes = 0;
+  for (final s in items) {
+    if (s.weekly == null && s.longest > best) best = s.longest;
+    checkIns += s.completedDays.length;
+    if (s.habit.kind == HabitKind.duration) {
+      for (final l in s.logsByDate.values) {
+        if (!l.skipped && l.value > 0) minutes += l.value;
+      }
+    }
+  }
+  final assignments = ref.watch(assignmentsProvider);
+  return achievements(AchievementStats(
+    bestStreak: best,
+    checkIns: checkIns,
+    habits: items.length,
+    cardsReviewed: cards.fold(0, (n, c) => n + c.reps),
+    cards: cards.length,
+    studyMinutes: minutes,
+    examsDone: [
+      for (final e in ref.watch(examsProvider))
+        if (e.plan.status == ExamStatus.done) e
+    ].length,
+    challengesDone: [
+      for (final c in ref.watch(challengesProvider))
+        if (c.progress.finished) c
+    ].length,
+    marks: (ref.watch(marksProvider).value ?? const <Mark>[]).length,
+    assignmentsDone: assignments.where((a) => a.done).length,
+    moodDays: logs.where((l) => l.habitId == moodHabitId && l.value > 0).length,
+  ));
 });
 
 // ---- challenges ----
@@ -688,6 +760,22 @@ class ProNotifier extends Notifier<bool> {
 }
 
 final proProvider = NotifierProvider<ProNotifier, bool>(ProNotifier.new);
+
+/// Sunday-evening summary notification. Device-only setting.
+class WeeklySummaryNotifier extends Notifier<bool> {
+  static const _key = 'weekly_summary';
+
+  @override
+  bool build() => ref.read(prefsProvider).getBool(_key) ?? false;
+
+  void set(bool v) {
+    state = v;
+    ref.read(prefsProvider).setBool(_key, v);
+  }
+}
+
+final weeklySummaryProvider =
+    NotifierProvider<WeeklySummaryNotifier, bool>(WeeklySummaryNotifier.new);
 
 /// Whether to notify a few minutes before each class. Device-only setting.
 class ClassRemindersNotifier extends Notifier<bool> {

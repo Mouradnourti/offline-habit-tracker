@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../domain/assignments.dart';
 import '../../domain/challenges.dart';
 import '../../domain/mood.dart';
 import '../../domain/models.dart';
@@ -459,6 +460,37 @@ class HabitRepository {
             updatedAt: Value(now),
             syncStatus: const Value(SyncStatus.pending)));
   }
+
+  // ---- assignments (stored as goals, see domain/assignments.dart) ----
+
+  Future<Goal> createAssignment({
+    required String subject,
+    required String task,
+    int priority = 2,
+    required String due,
+  }) =>
+      createGoal(
+        title: encodeAssignmentTitle(subject, task),
+        unit: assignmentUnit,
+        targetValue: priority.clamp(1, 3),
+        deadline: due,
+      );
+
+  Future<void> updateAssignment(
+    Goal goal, {
+    required String subject,
+    required String task,
+    required int priority,
+    required String due,
+  }) =>
+      updateGoal(goal.copyWith(
+        title: encodeAssignmentTitle(subject, task),
+        targetValue: priority.clamp(1, 3),
+        deadline: due,
+      ));
+
+  Future<void> setAssignmentDone(Goal goal, bool done) =>
+      updateGoal(goal.copyWith(unit: done ? assignmentDoneUnit : assignmentUnit));
 
   // ---- marks (grades) ----
 

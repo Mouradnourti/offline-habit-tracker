@@ -200,6 +200,34 @@ class ReminderService {
     }
   }
 
+  /// Fixed id of the weekly summary notification.
+  static const weeklySummaryId = 0x3a11;
+
+  /// Sunday 19:00 every week: a nudge to open the weekly review. The text is
+  /// generic because a scheduled notification cannot show fresh numbers.
+  Future<void> syncWeeklySummary({required bool enabled}) async {
+    if (kIsWeb) return;
+    await init();
+    await _plugin.cancel(id: weeklySummaryId);
+    if (!enabled) return;
+    final next = nextWeekly(DateTime.now(), DateTime.sunday, 19, 0);
+    await _plugin.zonedSchedule(
+      id: weeklySummaryId,
+      title: 'Your week in review',
+      body: 'See how your habits and studying went this week.',
+      scheduledDate: tz.TZDateTime.from(next, tz.local),
+      notificationDetails: const NotificationDetails(android: summaryChannel),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+    );
+  }
+
+  static const summaryChannel = AndroidNotificationDetails(
+    'weekly_summary',
+    'Weekly summary',
+    channelDescription: 'A Sunday evening nudge to review your week',
+  );
+
   static const _classIdsKey = 'class_reminder_ids';
 
   /// Makes the scheduled class reminders match [lessons]: cancels whatever was

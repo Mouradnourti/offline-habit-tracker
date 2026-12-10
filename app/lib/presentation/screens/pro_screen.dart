@@ -1,3 +1,4 @@
+import '../../l10n/extra.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +17,7 @@ class ProScreen extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final isPro = ref.watch(proProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Habit Tracker Pro')),
+      appBar: AppBar(title: Text(tr(context, 'Habit Tracker Pro'))),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         Container(
           padding: const EdgeInsets.all(24),

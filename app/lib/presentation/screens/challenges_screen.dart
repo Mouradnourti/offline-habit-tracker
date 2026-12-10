@@ -1,3 +1,4 @@
+import '../../l10n/extra.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,7 @@ class ChallengesScreen extends ConsumerWidget {
     final activeTitles = {for (final e in entries) if (!e.progress.over) e.goal.title};
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Challenges')),
+      appBar: AppBar(title: Text(tr(context, 'Challenges'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         if (active.isNotEmpty) ...[
           Text('Your challenges',
@@ -44,7 +45,7 @@ class ChallengesScreen extends ConsumerWidget {
                   ? const Chip(label: Text('Joined'))
                   : FilledButton.tonal(
                       onPressed: () => _join(context, ref, t),
-                      child: const Text('Start')),
+                      child: Text(tr(context, 'Start'))),
             ),
           ),
       ]),
