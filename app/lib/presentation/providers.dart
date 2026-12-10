@@ -792,3 +792,33 @@ class ClassRemindersNotifier extends Notifier<bool> {
 
 final classRemindersProvider =
     NotifierProvider<ClassRemindersNotifier, bool>(ClassRemindersNotifier.new);
+
+/// Evening "habits left today" nudge. Device-only setting.
+class StreakNudgeNotifier extends Notifier<bool> {
+  static const _key = 'streak_nudge';
+
+  @override
+  bool build() => ref.read(prefsProvider).getBool(_key) ?? false;
+
+  void set(bool v) {
+    state = v;
+    ref.read(prefsProvider).setBool(_key, v);
+  }
+}
+
+final streakNudgeProvider =
+    NotifierProvider<StreakNudgeNotifier, bool>(StreakNudgeNotifier.new);
+
+/// Daily habits still open today and the longest streak among them.
+final openTodayProvider = Provider<({int count, int streak})>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  var count = 0, streak = 0;
+  for (final s in items) {
+    if (s.weekly != null) continue;
+    if (s.doneToday || s.skippedToday) continue;
+    if (!isScheduled(s.habit.frequency, s.today)) continue;
+    count++;
+    if (s.streak > streak) streak = s.streak;
+  }
+  return (count: count, streak: streak);
+});

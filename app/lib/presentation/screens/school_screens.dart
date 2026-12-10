@@ -386,7 +386,9 @@ class TimetableScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr(context, 'Timetable')), actions: [
         if (!kIsWeb)
-          Row(children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Row(children: [
             Text(tr(context, 'Remind me')),
             Switch(
               value: ref.watch(classRemindersProvider),
@@ -403,6 +405,7 @@ class TimetableScreen extends ConsumerWidget {
               },
             ),
           ]),
+          ),
       ]),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(

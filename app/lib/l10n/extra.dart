@@ -14,6 +14,12 @@ String tr(BuildContext context, String en) {
 Map<String, (String, String)> get extraTranslations => _extra;
 
 const _extra = <String, (String, String)>{
+  'Plan my day': ('Planifier ma journée', 'خطّط ليومي'),
+  'Study blocks fitted around your classes.':
+      ('Des créneaux d’étude placés entre vos cours.', 'فترات دراسة موزعة بين حصصك.'),
+  'Streak reminder': ('Rappel de série', 'تذكير السلسلة'),
+  'Export flashcards': ('Exporter les cartes', 'تصدير البطاقات'),
+  'Export grades': ('Exporter les notes', 'تصدير العلامات'),
   'Study': ('Étudier', 'الدراسة'),
   'Timetable': ('Emploi du temps', 'الجدول الدراسي'),
   'Add your weekly classes.': ('Ajoutez vos cours de la semaine.', 'أضف حصصك الأسبوعية.'),

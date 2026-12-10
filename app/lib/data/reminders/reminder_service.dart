@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+
+import '../../domain/nudge.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -226,6 +228,51 @@ class ReminderService {
     'weekly_summary',
     'Weekly summary',
     channelDescription: 'A Sunday evening nudge to review your week',
+  );
+
+  /// First of four consecutive ids: today's specific nudge, then generic ones
+  /// for the next three days (replaced on the next sync).
+  static const nudgeBaseId = 0x3b00;
+
+  /// Schedules "habits left today" for 20:00. Today's text is exact; the next
+  /// three days get a generic one so a day without opening the app is still
+  /// caught. Call again whenever the habits change.
+  Future<void> syncNudge({
+    required bool enabled,
+    required int incomplete,
+    required int atRiskStreak,
+  }) async {
+    if (kIsWeb) return;
+    await init();
+    for (var i = 0; i < 4; i++) {
+      await _plugin.cancel(id: nudgeBaseId + i);
+    }
+    if (!enabled) return;
+    final now = DateTime.now();
+    final n = nudgeFor(
+        incomplete: incomplete,
+        atRiskStreak: atRiskStreak,
+        nowMin: now.hour * 60 + now.minute);
+    for (var i = 0; i < 4; i++) {
+      if (i == 0 && n == null) continue;
+      final day = DateTime(now.year, now.month, now.day + i, 20, 0);
+      await _plugin.zonedSchedule(
+        id: nudgeBaseId + i,
+        title: nudgeTitle,
+        body: i == 0 ? n!.body : genericNudgeBody,
+        scheduledDate: tz.TZDateTime.from(day, tz.local),
+        notificationDetails: const NotificationDetails(android: nudgeChannel),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    }
+  }
+
+  static const nudgeChannel = AndroidNotificationDetails(
+    'streak_nudge',
+    'Streak reminder',
+    channelDescription: 'An evening reminder when habits are still open',
+    importance: Importance.high,
+    priority: Priority.high,
   );
 
   static const _classIdsKey = 'class_reminder_ids';

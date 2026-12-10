@@ -257,3 +257,5 @@ Not done because they need a new package (ask first): local notification reminde
 - **Reminder snooze**: reminders have a "Snooze 10 min" button that schedules a one-off repeat (not tested on a real notification yet).
 
 - **Study tab**: exam planner (days left, adaptive daily target, progress from your minutes habit; stored as a goal with unit exam) and flashcards with spaced repetition (simplified SM-2: Again/Hard/Good/Easy). Cards sync like other records (migration 0004) and are included in backup/restore.
+
+See [docs/COMPARISON.md](docs/COMPARISON.md) for how the app compares with other habit and study apps.

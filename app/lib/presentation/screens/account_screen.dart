@@ -292,6 +292,21 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         if (!kIsWeb)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
+            title: Text(tr(context, 'Streak reminder')),
+            subtitle: const Text('At 20:00 if habits are still open'),
+            value: ref.watch(streakNudgeProvider),
+            onChanged: (v) async {
+              if (v) {
+                final ok =
+                    await ref.read(reminderServiceProvider).requestPermission();
+                if (!ok) return;
+              }
+              ref.read(streakNudgeProvider.notifier).set(v);
+            },
+          ),
+        if (!kIsWeb)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             title: Text(tr(context, 'Weekly summary')),
             subtitle: Text(tr(context, 'A reminder on Sunday evenings')),
             value: ref.watch(weeklySummaryProvider),
@@ -365,6 +380,28 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     'text/csv',
                     logsToCsv(logs, {for (final h in habits) h.id: h.name}));
               },
+            ),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.style_outlined),
+              label: Text(tr(context, 'Export flashcards')),
+              onPressed: () => _share(
+                  'flashcards.tsv',
+                  'text/tab-separated-values',
+                  cardsToTsv(ref.read(cardsProvider).value ?? const [])),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.grade_outlined),
+              label: Text(tr(context, 'Export grades')),
+              onPressed: () => _share('grades.csv', 'text/csv',
+                  marksToCsv(ref.read(marksProvider).value ?? const [])),
             ),
           ),
         ]),

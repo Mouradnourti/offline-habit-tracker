@@ -10,7 +10,9 @@ import '../../domain/srs.dart';
 import '../../domain/stats.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../../domain/cloze.dart';
 import 'homework_screens.dart';
+import 'plan_screen.dart';
 import 'school_screens.dart';
 
 /// Study hub: today's card review, exam planner and the card library.
@@ -28,7 +30,17 @@ class StudyScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(tr(context, 'Study'))),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
         _ReviewCard(dueCount: due.length, total: cards.length),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        Card(
+          child: ListTile(
+            leading: Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
+            title: Text(tr(context, 'Plan my day')),
+            subtitle: Text(tr(context, 'Study blocks fitted around your classes.')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _open(context, const PlanScreen()),
+          ),
+        ),
+        const SizedBox(height: 4),
         const _ClassesCard(),
         const SizedBox(height: 8),
         const _GradesCard(),
@@ -640,7 +652,10 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
             maxLength: 4000,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
-                labelText: 'Front (question)', alignLabelWithHint: true),
+                labelText: 'Front (question)',
+                alignLabelWithHint: true,
+                helperText: 'Tip: wrap words in {{double braces}} to hide them, like Anki.',
+                helperMaxLines: 2),
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'Enter the question' : null,
           ),
@@ -653,8 +668,9 @@ class _CardFormScreenState extends ConsumerState<CardFormScreen> {
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
                 labelText: 'Back (answer)', alignLabelWithHint: true),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Enter the answer' : null,
+            validator: (v) => (v == null || v.trim().isEmpty) && !hasCloze(_front.text)
+                ? 'Enter the answer'
+                : null,
           ),
           const SizedBox(height: 20),
           FilledButton(onPressed: () => _save(), child: Text(tr(context, 'Save'))),
@@ -787,13 +803,17 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                       child: Center(
                         child: SingleChildScrollView(
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Text(card.front,
+                            Text(
+                                hasCloze(card.front)
+                                    ? (_revealed ? clozeBack(card.front) : clozeFront(card.front))
+                                    : card.front,
                                 textAlign: TextAlign.center,
                                 style: theme.textTheme.headlineSmall),
                             if (_revealed) ...[
                               const Padding(
                                   padding: EdgeInsets.symmetric(vertical: 20),
                                   child: Divider()),
+                              if (card.back.isNotEmpty)
                               Text(card.back,
                                   textAlign: TextAlign.center,
                                   style: theme.textTheme.titleLarge?.copyWith(

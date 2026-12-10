@@ -49,6 +49,17 @@ class _MainShellState extends ConsumerState<MainShell> {
       syncWeekly();
     });
     ref.listen(weeklySummaryProvider, (_, _) => syncWeekly());
+
+    void syncNudge() {
+      final open = ref.read(openTodayProvider);
+      ref.read(reminderServiceProvider).syncNudge(
+          enabled: ref.read(streakNudgeProvider),
+          incomplete: open.count,
+          atRiskStreak: open.streak);
+    }
+
+    ref.listen(openTodayProvider, (_, _) => syncNudge());
+    ref.listen(streakNudgeProvider, (_, _) => syncNudge());
     ref.listen(classRemindersProvider, (_, _) => syncClassReminders());
 
     return Scaffold(

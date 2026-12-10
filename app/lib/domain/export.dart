@@ -28,3 +28,39 @@ String logsToCsv(List<HabitLog> logs, Map<String, String> habitNames) {
   }
   return b.toString();
 }
+
+/// Flashcards as tab-separated "deck, front, back" - opens in a spreadsheet
+/// and imports into Anki or back into this app.
+String cardsToTsv(List<Flashcard> cards) {
+  String f(String v) {
+    if (!v.contains('\t') && !v.contains('\n') && !v.contains('\r') && !v.contains('"')) {
+      return v;
+    }
+    return '"${v.replaceAll('"', '""')}"';
+  }
+
+  final b = StringBuffer();
+  for (final c in cards) {
+    b.write('${f(c.deck)}\t${f(c.front)}\t${f(c.back)}\n');
+  }
+  return b.toString();
+}
+
+/// One row per mark, oldest first.
+String marksToCsv(List<Mark> marks) {
+  final rows = [...marks]..sort((a, b) => a.date.compareTo(b.date));
+  final b = StringBuffer('date,subject,title,score,max_score,percent,weight\r\n');
+  for (final m in rows) {
+    b.write([
+      m.date,
+      csvEscape(m.subject),
+      csvEscape(m.title),
+      m.score,
+      m.maxScore,
+      m.percent.toStringAsFixed(1),
+      m.weight,
+    ].join(','));
+    b.write('\r\n');
+  }
+  return b.toString();
+}

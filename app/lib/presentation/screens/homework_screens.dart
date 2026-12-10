@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/achievements.dart';
 import '../../domain/assignments.dart';
+import '../../domain/quick_add.dart';
 import '../../domain/models.dart';
 import '../../domain/stats.dart';
 import '../../domain/study_history.dart';
@@ -45,7 +46,10 @@ class AssignmentsScreen extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: Text(tr(context, 'Add')),
       ),
-      body: items.isEmpty
+      body: Column(children: [
+        const _QuickAdd(),
+        Expanded(
+          child: items.isEmpty
           ? const Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
@@ -99,8 +103,55 @@ class AssignmentsScreen extends ConsumerWidget {
                   ),
                 ),
             ]),
+        ),
+      ]),
     );
   }
+}
+
+/// One line: "Math sheet 4 friday !high #Maths" becomes a finished assignment.
+class _QuickAdd extends ConsumerStatefulWidget {
+  const _QuickAdd();
+
+  @override
+  ConsumerState<_QuickAdd> createState() => _QuickAddState();
+}
+
+class _QuickAddState extends ConsumerState<_QuickAdd> {
+  final _c = TextEditingController();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final q = parseQuickTask(_c.text, dateKey(DateTime.now()));
+    if (q == null) return;
+    await ref.read(habitRepositoryProvider).createAssignment(
+        subject: q.subject, task: q.task, priority: q.priority, due: q.due);
+    _c.clear();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Added "${q.task}", due ${q.due}')));
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+        child: TextField(
+          controller: _c,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            hintText: 'Quick add: Math sheet 4 friday !high #Maths',
+            prefixIcon: const Icon(Icons.bolt),
+            suffixIcon: IconButton(
+                tooltip: 'Add', icon: const Icon(Icons.add), onPressed: _submit),
+          ),
+        ),
+      );
 }
 
 class AssignmentFormScreen extends ConsumerStatefulWidget {
