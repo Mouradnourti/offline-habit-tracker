@@ -10,24 +10,53 @@ the changes sync to the server and to your other devices.
 
 **Flutter · Dart · Drift (SQLite) · Riverpod · FastAPI · SQLAlchemy · Alembic · PostgreSQL**
 
-![Today screen: offline with 2 pending changes, then synced](docs/screenshots/home.jpg)
+![Today offline with 2 pending changes, Today synced, and the Study tab](docs/screenshots/home.jpg)
 
-▶ **[Watch the 65-second demo](docs/demo.mp4)**: a real run on an Android
-emulator. It ticks a habit online, turns on airplane mode, adds and ticks a habit
-offline ("Offline · 2 pending"), reconnects and syncs, then back-fills yesterday
-in the daily log.
+▶ **[Watch the 78-second demo](docs/demo.mp4)**: a real run on an Android
+emulator. It logs habits, turns on airplane mode and keeps logging
+("Offline · 2 pending"), reconnects and syncs, then tours Insights, Goals, the
+Study tab (flashcard review), Plan my day, grades and homework.
 
-| Stats | Daily log with notes |
+### What's in the app
+
+- **Today**: habits that are ticked (*Done*), counted (8 glasses) or timed
+  (90 minutes), with schedules (daily, Mon-Fri, chosen days, N times a week),
+  streaks, streak freezes, XP levels, a mood check-in and reminders for exams
+  and homework due soon.
+- **Insights**: completion over 7/30 days, a 12-week (or 1-year) heatmap, study
+  minutes per day and per subject, mood vs habits, weekly review, achievements.
+- **Goals**: "Read 2,000 pages", "Study 150 hours", filled from a habit's logs.
+- **Study**: exam planner with an adaptive daily target, flashcards with spaced
+  repetition (Again/Hard/Good/Easy), *Plan my day* (study blocks fitted around
+  classes), grades with averages per subject, homework with priorities, a
+  weekly timetable and a study history.
+- **Focus timer** (Pomodoro, ambient sounds) that logs minutes to a habit.
+- English, French and Arabic (right-to-left), dark mode and accent colours, app
+  lock, home-screen widget, backup/restore, vacation mode.
+- **Everything works offline.** Habits, logs, goals, cards, grades and classes
+  are saved on the phone first and synced later (last write wins, with a
+  conflict screen for the losing side).
+
+| Offline, then synced | Insights and habit detail |
 |---|---|
-| ![Stats for 7 and 30 days](docs/screenshots/stats.jpg) | ![Daily log and note dialog](docs/screenshots/daily-log.jpg) |
+| ![Offline with 2 pending changes, then synced](docs/screenshots/sync.jpg) | ![Insights and habit detail calendar](docs/screenshots/stats.jpg) |
 
-| New habit | Onboarding and sign-in |
+| Flashcards | Plan my day and timetable |
 |---|---|
-| ![New habit form](docs/screenshots/new-habit.jpg) | ![Onboarding and optional sign-in](docs/screenshots/onboarding.jpg) |
+| ![Flashcard question and answer with spaced-repetition buttons](docs/screenshots/flashcards.jpg) | ![Plan my day and weekly timetable](docs/screenshots/planner.jpg) |
 
-**Tests:** 35 Flutter tests (streaks, sync engine, coordinator, Drift store),
-9 backend tests, and an end-to-end smoke test of two simulated devices against a
-running server.
+| Grades and homework | Goals and achievements |
+|---|---|
+| ![Grades by subject and homework list](docs/screenshots/grades.jpg) | ![Goals and achievements](docs/screenshots/goals.jpg) |
+
+| Focus timer and Arabic |
+|---|
+| ![Focus timer and the Today screen in Arabic](docs/screenshots/focus.jpg) |
+
+**Tests:** 216 Flutter tests (streaks, schedules, sync engine and coordinator,
+a three-device convergence test, Drift store, planner, flashcards, grades) and
+27 backend tests, plus an end-to-end smoke test of two simulated devices against
+a running server.
 
 ```
 /app      Flutter (Drift, Riverpod, connectivity_plus)
@@ -180,7 +209,19 @@ dart run tool/e2e_smoke.dart http://127.0.0.1:8000   # real client vs a running 
 - To try the backend without PostgreSQL, set
   `DATABASE_URL=sqlite:///./demo.db` before `alembic upgrade head`.
 
-## Fixes in this version
+## Fixes in this update
+- Signing in from the Profile tab left a blank screen: the account screen
+  closed itself, but it is now a tab, not a pushed page. It now stays and
+  shows the signed-in state.
+- "x of y done" and the progress ring counted habits that aren't due today
+  (a Mon/Wed/Fri habit on a Thursday, a skipped day), so the ring could never
+  fill. The home-screen widget had the same bug. Both now count only habits
+  due today.
+- A goal in *hours* linked to a *Minutes* habit added up minutes
+  ("3953 / 150 hours"). Minutes are now converted to whole hours.
+- In Arabic, amounts like "60 / 90 min" were reordered to "min 90 / 60".
+
+## Fixes in the first version
 - Saving a note in the daily log crashed the screen: the dialog's text
   controller was disposed while the dialog was still closing. The dialog now
   owns its controller.
@@ -228,12 +269,12 @@ Not done because they need a new package (ask first): local notification reminde
 ## Not built, and why
 
 - **Deployment** needs a hosting account (Fly.io, Render, etc.); `docker-compose.yml` and the Dockerfile are ready for it.
-- **AI coach** needs an API key and a product decision; **social/accountability** needs a different backend design; **flashcards/to-do** is a separate product area; **iOS** can't be built or tested from this Windows machine.
+- **AI coach** needs an API key and a product decision; **social/accountability** needs a different backend design; **iOS** can't be built or tested from this Windows machine.
 
 ## App lock, design and release
 
 - **App lock** (Profile → App lock): fingerprint, face or screen lock on open and after 15 s in the background (`local_auth`).
-- **Design**: bottom navigation (Today, Insights, Goals, Profile), a Today hero card (greeting, progress ring, best streak, level and XP, daily quote), softer inputs, floating snackbars, adaptive launcher icon.
+- **Design**: bottom navigation (Today, Insights, Goals, Study, Profile), a Today hero card (greeting, progress ring, best streak, level and XP, daily quote), softer inputs, floating snackbars, adaptive launcher icon.
 - **Level / XP**: each completed check-in is 1 XP (`lib/domain/level.dart`).
 - **Release build**: `cd app && flutter build apk --release --dart-define=API_BASE_URL=https://your-server`. Signing reads `app/android/key.properties` and `upload-keystore.jks` (both git-ignored; **back them up**, you need the same key for every Play Store update). Without them the build falls back to debug signing.
 
