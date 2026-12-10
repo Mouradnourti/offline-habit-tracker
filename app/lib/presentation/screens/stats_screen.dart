@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets/ui.dart';
 import '../widgets/activity_charts.dart';
 import '../../domain/models.dart';
 import '../../domain/mood.dart';
@@ -35,7 +36,10 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l.stats)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        SegmentedButton<int>(
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<int>(
+          showSelectedIcon: false,
           segments: [
             ButtonSegment(value: 7, label: Text(l.last7Days)),
             ButtonSegment(value: 30, label: Text(l.last30Days)),
@@ -43,22 +47,37 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           selected: {_days},
           onSelectionChanged: (s) => setState(() => _days = s.first),
         ),
+        ),
         const SizedBox(height: 16),
-        Card(
-          color: scheme.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(children: [
-              Text(overall == null ? '–' : '${(overall * 100).round()}%',
-                  style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                      fontWeight: FontWeight.w800, color: scheme.onPrimaryContainer)),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(l.overallCompletion(_days),
-                    style: TextStyle(color: scheme.onPrimaryContainer)),
-              ),
-            ]),
+        Container(
+          padding: const EdgeInsets.all(22),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                scheme.primary,
+                Color.lerp(scheme.primary, scheme.tertiary, 0.65)!
+              ],
+            ),
           ),
+          child: Row(children: [
+            Text(overall == null ? '–' : '${(overall * 100).round()}%',
+                style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -1,
+                    color: scheme.onPrimary)),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(l.overallCompletion(_days),
+                  style: TextStyle(
+                      color: scheme.onPrimary.withValues(alpha: 0.9),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600)),
+            ),
+          ]),
         ),
         const SizedBox(height: 16),
         const _InsightsCard(),
@@ -202,22 +221,43 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         if (items.isEmpty)
           Padding(
               padding: const EdgeInsets.all(32),
-              child: Center(child: Text(l.addHabitForStats))),
+              child: Column(children: [
+                IconTile(
+                    icon: Icons.insights_rounded, color: scheme.primary, size: 72),
+                const SizedBox(height: 16),
+                Text(l.addHabitForStats, textAlign: TextAlign.center),
+              ])),
         for (final s in items) ...[
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.habit.name,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 10),
+                Row(children: [
+                  IconTile(
+                      emoji: s.habit.icon,
+                      letter: s.habit.name.isEmpty
+                          ? '?'
+                          : s.habit.name.characters.first.toUpperCase(),
+                      color: habitColor(s.habit.color),
+                      size: 38),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(s.habit.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium),
+                  ),
+                  Text(
+                      s.rate(_days) == null ? '–' : '${(s.rate(_days)! * 100).round()}%',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: habitColor(s.habit.color),
+                          fontWeight: FontWeight.w800)),
+                ]),
+                const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
-                    minHeight: 10,
+                    minHeight: 8,
                     value: s.rate(_days) ?? 0,
                     color: habitColor(s.habit.color),
                     backgroundColor: scheme.surfaceContainerHighest,

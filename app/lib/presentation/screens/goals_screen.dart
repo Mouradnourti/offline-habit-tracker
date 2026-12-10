@@ -6,6 +6,7 @@ import '../../domain/models.dart';
 import '../../domain/stats.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets/ui.dart';
 
 /// Long-term goals. A goal linked to a habit fills up from that habit's logs.
 class GoalsScreen extends ConsumerWidget {
@@ -32,13 +33,23 @@ class GoalsScreen extends ConsumerWidget {
         label: const Text('New goal'),
       ),
       body: items.isEmpty
-          ? const Center(
+          ? Center(
               child: Padding(
-                  padding: EdgeInsets.all(32),
-                  child: Text(
-                      'No goals yet. A goal like "Read 20 chapters by March" '
-                      'fills up as you log its habit.',
-                      textAlign: TextAlign.center)))
+                  padding: const EdgeInsets.all(32),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    IconTile(
+                        icon: Icons.flag_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                        size: 80),
+                    const SizedBox(height: 20),
+                    Text('No goals yet',
+                        style: Theme.of(context).textTheme.titleLarge),
+                    const SizedBox(height: 8),
+                    const Text(
+                        'A goal like "Read 20 chapters by March" '
+                        'fills up as you log its habit.',
+                        textAlign: TextAlign.center),
+                  ])))
           : ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
               for (final p in items) ...[
                 _GoalCard(progress: p, habit: habits[p.goal.habitId]),
@@ -79,19 +90,23 @@ class _GoalCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
+              IconTile(
+                  icon: progress.reached ? Icons.emoji_events_rounded : Icons.flag_rounded,
+                  color: progress.reached ? Colors.amber : color,
+                  size: 40),
+              const SizedBox(width: 12),
               Expanded(
-                child: Text(g.title,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600)),
+                child: Text(g.title, style: theme.textTheme.titleMedium),
               ),
-              if (progress.reached)
-                const Icon(Icons.emoji_events_rounded, color: Colors.amber),
+              Text('${(progress.fraction * 100).round()}%',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(color: color, fontWeight: FontWeight.w800)),
             ]),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
-                minHeight: 10,
+                minHeight: 8,
                 value: progress.fraction,
                 color: color,
                 backgroundColor: theme.colorScheme.surfaceContainerHighest,

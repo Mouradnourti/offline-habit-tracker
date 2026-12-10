@@ -7,6 +7,7 @@ import '../../domain/models.dart';
 import '../../domain/stats.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets/ui.dart';
 import 'habit_form_screen.dart';
 
 /// One habit: streaks, completion rates and a month calendar where any past
@@ -75,9 +76,12 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
     Widget stat(String label, String value) => Expanded(
           child: Column(children: [
             Text(value,
-                style: theme.textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800, color: color)),
-            Text(label, style: theme.textTheme.bodySmall),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800, color: Colors.white)),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: Colors.white.withValues(alpha: 0.85))),
           ]),
         );
 
@@ -85,7 +89,8 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('${h.icon} ${h.name}'.trim()),
+        title: Text('${h.icon} ${h.name}'.trim(),
+            maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
             tooltip: 'Edit',
@@ -96,9 +101,18 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        Card(
+        Container(
+          padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [color, Color.lerp(color, Colors.black, 0.35)!],
+            ),
+          ),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.zero,
             child: Row(children: [
               stat('current ${summary.streakUnit}s', '${summary.streak}'),
               stat('best', '${summary.longest}'),
@@ -107,15 +121,16 @@ class _HabitDetailScreenState extends ConsumerState<HabitDetailScreen> {
             ]),
           ),
         ),
-        const SizedBox(height: 8),
-        Center(
-          child: Chip(
-            avatar: const Icon(Icons.ac_unit, size: 18),
-            label: Text(
-                '${freezesAvailable(completions: summary.completedDays.length, skippedDays: summary.skippedDays.length)} streak freezes (long-press a missed day to use one)'),
+        const SizedBox(height: 10),
+        Card(
+          child: ListTile(
+            leading: const IconTile(icon: Icons.ac_unit, color: Color(0xFF2D9CDB), size: 40),
+            title: Text(
+                '${freezesAvailable(completions: summary.completedDays.length, skippedDays: summary.skippedDays.length)} streak freezes'),
+            subtitle: const Text('Long-press a missed day to use one'),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 10),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
