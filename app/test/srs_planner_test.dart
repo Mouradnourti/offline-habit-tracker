@@ -55,6 +55,28 @@ void main() {
       expect(hard, greaterThan(base.intervalDays - 1));
     });
 
+    test('hard and good never show the same interval once reviewed', () {
+      // The case seen in the app: second review after a 2-day interval
+      // showed Hard 3d and Good 3d.
+      const seen = CardSchedule(ease: 235, intervalDays: 2, reps: 1, due: today);
+      final p = previewDays(seen, today);
+      expect(p[Grade.hard], 3);
+      expect(p[Grade.good], 4);
+      expect(p[Grade.easy], greaterThan(p[Grade.good]!));
+
+      for (final ease in [130, 180, 250, 330]) {
+        for (final interval in [1, 2, 3, 5, 8, 20, 90]) {
+          for (final reps in [1, 2, 5]) {
+            final s = CardSchedule(
+                ease: ease, intervalDays: interval, reps: reps, due: today);
+            final d = previewDays(s, today);
+            expect(d[Grade.hard]! < d[Grade.good]!, isTrue, reason: '$s');
+            expect(d[Grade.good]! < d[Grade.easy]!, isTrue, reason: '$s');
+          }
+        }
+      }
+    });
+
     test('intervals cross month and year ends', () {
       final c = schedule(CardSchedule.fresh('2026-12-31'), Grade.good, '2026-12-31');
       expect(c.due, '2027-01-01');

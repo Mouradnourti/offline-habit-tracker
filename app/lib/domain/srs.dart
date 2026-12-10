@@ -1,6 +1,8 @@
 /// Spaced repetition (a simplified SM-2). Pure Dart, no Flutter or Drift.
 library;
 
+import 'dart:math';
+
 import 'stats.dart';
 
 enum Grade { again, hard, good, easy }
@@ -41,6 +43,9 @@ class CardSchedule {
 /// * hard : interval x1.2 (at least +1 day), ease -15
 /// * good : 1 day, then 3 days, then interval x ease
 /// * easy : 4 days, then interval x ease x1.3, ease +15
+///
+/// Once a card has been reviewed, the answers always keep their order:
+/// hard < good < easy (otherwise "hard" and "good" could both say 3 days).
 CardSchedule schedule(CardSchedule s, Grade grade, String today) {
   var ease = s.ease;
   var reps = s.reps;
@@ -56,17 +61,13 @@ CardSchedule schedule(CardSchedule s, Grade grade, String today) {
     case Grade.hard:
       ease = (ease - 15).clamp(CardSchedule.minEase, 400);
       reps++;
-      days = (s.intervalDays * 1.2).round().clamp(s.intervalDays + 1, 3650);
+      days = _hardDays(s);
     case Grade.good:
-      days = reps == 0
-          ? 1
-          : reps == 1
-              ? 3
-              : (s.intervalDays * ease / 100).round();
+      days = _goodDays(s);
       reps++;
     case Grade.easy:
       ease = (ease + 15).clamp(CardSchedule.minEase, 400);
-      days = reps == 0 ? 4 : (s.intervalDays * ease / 100 * 1.3).round();
+      days = _easyDays(s);
       reps++;
   }
   days = days.clamp(1, 3650);
@@ -77,6 +78,25 @@ CardSchedule schedule(CardSchedule s, Grade grade, String today) {
     lapses: lapses,
     due: dateKey(addDays(parseDateKey(today), days)),
   );
+}
+
+int _hardDays(CardSchedule s) =>
+    (s.intervalDays * 1.2).round().clamp(s.intervalDays + 1, 3650);
+
+int _goodDays(CardSchedule s) {
+  final days = s.reps == 0
+      ? 1
+      : s.reps == 1
+          ? 3
+          : (s.intervalDays * s.ease / 100).round();
+  return s.reps == 0 ? days : max(days, _hardDays(s) + 1);
+}
+
+int _easyDays(CardSchedule s) {
+  final days = s.reps == 0
+      ? 4
+      : (s.intervalDays * min(s.ease + 15, 400) / 100 * 1.3).round();
+  return max(days, _goodDays(s) + 1);
 }
 
 /// How long until the next review for each answer, for the button labels.

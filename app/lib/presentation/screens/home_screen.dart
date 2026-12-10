@@ -692,7 +692,7 @@ class _HabitCard extends ConsumerWidget {
                   const SizedBox(height: 3),
                   // LTR isolate: in Arabic, "60 / 90 min" would otherwise
                   // be reordered by the bidi algorithm into "min 90 / 60".
-                  Text('⁦${summary.todayValue} / ${h.target} ${_unit(h)}⁩',
+                  Text('\u2066${summary.todayValue} / ${h.target} ${_unit(h)}\u2069',
                       style: theme.textTheme.labelMedium?.copyWith(
                           color: color, fontWeight: FontWeight.w800)),
                 ],
