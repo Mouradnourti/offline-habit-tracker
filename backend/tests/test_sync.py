@@ -101,3 +101,68 @@ def test_log_for_unknown_habit_is_rejected(client):
     lid = uuid.uuid4()
     r = client.post("/sync", headers=h, json={"logs": [log(lid, uuid.uuid4())]}).json()
     assert r["rejected"] == [str(lid)] and r["applied_logs"] == []
+
+
+def goal(id_, habit_id=None, title="Read 20 chapters", updated=T0, target=20):
+    return {"id": str(id_), "habit_id": str(habit_id) if habit_id else None, "title": title,
+            "unit": "chapters", "target_value": target, "deadline": "2027-03-31",
+            "created_at": T0, "updated_at": updated, "deleted_at": None}
+
+
+def test_new_habit_and_log_fields_roundtrip(client):
+    h = register(client, "f@x.io")
+    hid, lid = uuid.uuid4(), uuid.uuid4()
+    hb = {**habit(hid), "kind": "duration", "target": 45, "unit": "min", "category": "Study",
+          "icon": "📚", "sort_order": 3, "frequency": "days:1,3,5"}
+    lg = {**log(lid, hid), "value": 50, "skipped": False}
+    client.post("/sync", headers=h, json={"habits": [hb], "logs": [lg]})
+    got = client.get("/sync", headers=h).json()
+    assert got["habits"][0]["kind"] == "duration" and got["habits"][0]["target"] == 45
+    assert got["habits"][0]["category"] == "Study" and got["habits"][0]["sort_order"] == 3
+    assert got["logs"][0]["value"] == 50
+
+
+def test_old_clients_without_new_fields_still_work(client):
+    h = register(client, "g@x.io")
+    r = client.post("/sync", headers=h, json={"habits": [habit(uuid.uuid4())]})
+    assert r.status_code == 200
+    assert client.get("/sync", headers=h).json()["habits"][0]["kind"] == "check"
+
+
+def test_goals_sync_lww_and_isolation(client):
+    a, b = register(client, "ga@x.io"), register(client, "gb@x.io")
+    hid, gid = uuid.uuid4(), uuid.uuid4()
+    client.post("/sync", headers=a, json={"habits": [habit(hid)], "goals": [goal(gid, hid)]})
+    tie = client.post("/sync", headers=a, json={"goals": [goal(gid, hid, "Tie", updated=T0)]}).json()
+    assert tie["conflicts"]["goals"][0]["title"] == "Read 20 chapters"  # ties go to the server
+    newer = client.post("/sync", headers=a, json={"goals": [goal(gid, hid, "Newer", updated=T2)]}).json()
+    assert newer["applied_goals"] == [str(gid)]
+    stale = client.post("/sync", headers=a, json={"goals": [goal(gid, hid, "Old", updated=T1)]}).json()
+    assert stale["conflicts"]["goals"][0]["title"] == "Newer"
+    assert [g["title"] for g in client.get("/sync", headers=a).json()["goals"]] == ["Newer"]
+    assert client.get("/sync", headers=b).json()["goals"] == []
+
+
+def test_goal_pointing_at_someone_elses_habit_is_rejected(client):
+    a, b = register(client, "ra@x.io"), register(client, "rb@x.io")
+    hid, gid = uuid.uuid4(), uuid.uuid4()
+    client.post("/sync", headers=a, json={"habits": [habit(hid)]})
+    r = client.post("/sync", headers=b, json={"goals": [goal(gid, hid)]}).json()
+    assert r["rejected"] == [str(gid)] and r["applied_goals"] == []
+
+
+def test_after_habit_id_roundtrips_and_old_clients_default_to_none(client):
+    import uuid
+
+    h = register(client, "stack@example.com")
+    a, b = str(uuid.uuid4()), str(uuid.uuid4())
+    t = "2026-01-01T10:00:00+00:00"
+    base = {"created_at": t, "updated_at": t}
+    r = client.post("/sync", headers=h, json={"habits": [
+        {"id": a, "name": "Coffee", **base},
+        {"id": b, "name": "Read", "after_habit_id": a, **base},
+    ]})
+    assert r.status_code == 200, r.text
+    got = {x["id"]: x for x in client.get("/sync", headers=h).json()["habits"]}
+    assert got[b]["after_habit_id"] == a
+    assert got[a]["after_habit_id"] is None

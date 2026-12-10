@@ -15,32 +15,43 @@ class AuthSyncException implements Exception {
 }
 
 class PushRequest {
-  PushRequest({this.habits = const [], this.logs = const []});
+  PushRequest(
+      {this.habits = const [], this.logs = const [], this.goals = const []});
   final List<Habit> habits;
   final List<HabitLog> logs;
+  final List<Goal> goals;
 }
 
 class PushResponse {
   PushResponse({
     this.appliedHabits = const {},
     this.appliedLogs = const {},
+    this.appliedGoals = const {},
     this.conflictHabits = const [],
     this.conflictLogs = const [],
+    this.conflictGoals = const [],
     this.rejected = const {},
   });
   final Set<String> appliedHabits;
   final Set<String> appliedLogs;
+  final Set<String> appliedGoals;
 
   /// Server versions that beat ours.
   final List<Habit> conflictHabits;
   final List<HabitLog> conflictLogs;
+  final List<Goal> conflictGoals;
   final Set<String> rejected;
 }
 
 class PullResponse {
-  PullResponse({this.habits = const [], this.logs = const [], this.serverTime});
+  PullResponse(
+      {this.habits = const [],
+      this.logs = const [],
+      this.goals = const [],
+      this.serverTime});
   final List<Habit> habits;
   final List<HabitLog> logs;
+  final List<Goal> goals;
 
   /// New cursor; null if the server had nothing and we had no cursor.
   final DateTime? serverTime;
@@ -57,12 +68,14 @@ abstract interface class SyncLocalStore {
   /// Rows with [SyncStatus.pending], oldest `updatedAt` first.
   Future<List<Habit>> pendingHabits();
   Future<List<HabitLog>> pendingLogs();
+  Future<List<Goal>> pendingGoals();
 
   /// Marks rows synced **only if** their `updatedAt` still equals the pushed
   /// one, so an edit made while the push was in flight stays pending.
   Future<void> markSynced({
     List<Habit> habits = const [],
     List<HabitLog> logs = const [],
+    List<Goal> goals = const [],
   });
 
   /// Applies server records atomically using [resolveLww]. Returns how many
@@ -70,6 +83,7 @@ abstract interface class SyncLocalStore {
   Future<int> applyRemote({
     List<Habit> habits = const [],
     List<HabitLog> logs = const [],
+    List<Goal> goals = const [],
   });
 }
 

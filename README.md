@@ -192,3 +192,66 @@ dart run tool/e2e_smoke.dart http://127.0.0.1:8000   # real client vs a running 
 ## Author
 
 **Mourad Nourti** — [Portfolio](https://mouradnourti.github.io/Portfolio/) · [LinkedIn](https://www.linkedin.com/in/mourad-nourti-106b57246/)
+
+## Extras
+
+- **Stats charts**: weekly bars and a 12-week activity heatmap (plain `CustomPainter`, no chart package).
+- **Undo** snackbar after checking a habit on/off.
+- **Dark mode**: System / Light / Dark, saved on the device (Account screen).
+- **Export**: copy all habits and logs as JSON from the Account screen.
+- **Convergence test** (`app/test/convergence_test.dart`): three simulated devices make random offline edits, sync at random moments with random network failures, and must all end up equal to the newest edit per record, across 8 seeds.
+- **Postgres**: `docker compose up --build` runs the API on real PostgreSQL; CI (`.github/workflows/ci.yml`) runs pytest, the Postgres migration up/down/up, `flutter analyze` and `flutter test`. Neither has been run locally (no Docker or Postgres here).
+- **Conflict screen**: when a pending offline edit loses last-write-wins, the losing version is kept in a local-only `conflict_backups` table (schema v2, migrated). A badge on the home screen opens a screen that shows both versions field by field; "Keep newer" accepts the server's, "Restore mine" re-saves yours as a new edit stamped newer than the server row so it wins on the next push.
+
+## More features
+
+- **Habit kinds**: *Done* (check), *Count* (e.g. 8 glasses) and *Minutes*. A day is complete when the logged amount reaches the daily target. `+` buttons on the home card and +/- in the daily log.
+- **Schedules**: every day, Mon-Fri, chosen weekdays (`days:1,3,5`) or *N times a week* (`weekly:N`, with weekly streaks). Stored in the existing `frequency` string.
+- **Skip day**: long-press a habit (or the daily log menu). A skipped day neither counts nor breaks a streak and is excluded from completion rates.
+- **Goals**: e.g. "Study 100 hours by 31 March". A goal can be linked to a habit and fills up from its logs since the goal was created. Goals are a third synced entity (push after habits and logs, same LWW rules).
+- **Focus timer**: finished (or stopped) sessions add minutes to a *Minutes* habit; it syncs like any log.
+- **Categories** with filter chips, **emoji icons**, **drag to reorder**, **archive/restore** (keeps history), a **journal** of all notes and **milestones** (badges computed from the logs, nothing stored).
+- Database schema v3 (Drift migration keeps existing data) and Alembic revision `0002`.
+
+Not done because they need a new package (ask first): local notification reminders, home-screen widget, file sharing/export (JSON copy to clipboard exists), French localization (`intl`). Pausing a habit for a period is covered by archive and per-day skips rather than a separate pause range.
+
+## Even more
+
+- **Habit detail**: streaks, 30-day and all-time rates and a month calendar. Tap a day to edit it (amount dialog for count/minute habits), long-press to skip it.
+- **Templates** (study session, read, water, exercise, meditate…) on the new-habit form and the empty home screen. **Search**, **sort** (my order / name / longest streak) and **undo** after deleting a habit or goal.
+- **Weekly review**: this week vs last week, strongest and weakest habit. **Study time chart** (last 14 days) on the stats screen.
+- **Pomodoro focus timer**: focus, short break, long break after every 4th session; focus minutes are logged to a *Minutes* habit.
+- **Sync status** screen (state, last run, pending, last error, "sync now"). Goals now take part in the conflict screen too.
+- **Reminders** (daily, per habit, on-device only), **home-screen widget**, **share JSON/CSV**, **English/French** (home, habit form, account and stats screens; newer screens are English only).
+- **Backend**: short-lived access token + refresh token (`POST /auth/refresh`, the app refreshes silently on 401), password reset (`/auth/password-reset/request|confirm`; there is no mail server, so the token is logged, set `DEV_RETURN_RESET_TOKEN=true` to also return it in dev), `POST /auth/delete-account`, and an in-memory rate limiter (per process; use a gateway or Redis when running several instances).
+
+## Not built, and why
+
+- **Deployment** needs a hosting account (Fly.io, Render, etc.); `docker-compose.yml` and the Dockerfile are ready for it.
+- **AI coach** needs an API key and a product decision; **social/accountability** needs a different backend design; **flashcards/to-do** is a separate product area; **iOS** can't be built or tested from this Windows machine.
+
+## App lock, design and release
+
+- **App lock** (Profile → App lock): fingerprint, face or screen lock on open and after 15 s in the background (`local_auth`).
+- **Design**: bottom navigation (Today, Insights, Goals, Profile), a Today hero card (greeting, progress ring, best streak, level and XP, daily quote), softer inputs, floating snackbars, adaptive launcher icon.
+- **Level / XP**: each completed check-in is 1 XP (`lib/domain/level.dart`).
+- **Release build**: `cd app && flutter build apk --release --dart-define=API_BASE_URL=https://your-server`. Signing reads `app/android/key.properties` and `upload-keystore.jks` (both git-ignored; **back them up**, you need the same key for every Play Store update). Without them the build falls back to debug signing.
+
+## Restore and deploy
+
+- **Backup/restore**: Profile → Copy JSON, then on another device Restore from backup (paste JSON). Existing items are kept; missing ones are added and synced.
+- **Deploy the API**: `backend/fly.toml` (Fly.io) and `render.yaml` (Render) are ready; `postgres://` URLs from the host are converted automatically. Set a strong `JWT_SECRET`. These files have not been run against a real host.
+
+## Latest additions
+
+- **Streak freezes**: earn one per 7 completed check-ins; long-pressing a missed day (skip) spends one and keeps the streak. Shown on the habit detail screen.
+- **Study time by subject** (Insights): minutes per category on Minutes habits.
+- **Accent colour** picker (Profile), saved on-device.
+- **Mood tracking**: five-emoji check-in on Today, a 14-day mood chart and a habits-vs-mood insight on Insights. Mood is stored as a log of one hidden system habit, so it syncs, resolves conflicts and restores with no extra table or endpoint.
+- **Tablet / landscape**: content is kept in a centred 720 px column.
+- **Habit stacking**: "Do this after…" anchor on the habit form, shown on the card (DB schema v4, `after_habit_id` on the server, Alembic `0003`).
+- **Arabic** (right-to-left) for the same screens as French. Navigation, the Today hero card, mood row, and Insights titles are translated too. Goals, timer, review, sync status, journal, conflicts, detail and the sync chip are still English only.
+
+- **Ambient sounds** in the focus timer (rain, fan, deep noise): short loops generated locally and bundled as assets, played only during focus phases (`audioplayers`).
+- **Language**: English by default, never follows the device language. Switch to Français or العربية in Profile → Language.
+- **Reminder snooze**: reminders have a "Snooze 10 min" button that schedules a one-off repeat (not tested on a real notification yet).

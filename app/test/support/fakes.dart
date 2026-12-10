@@ -35,6 +35,13 @@ HabitLog log(String id, String habitId,
 class InMemoryStore implements SyncLocalStore {
   final habits = <String, Habit>{};
   final logs = <String, HabitLog>{};
+  final goals = <String, Goal>{};
+
+  @override
+  Future<List<Goal>> pendingGoals() async => (goals.values
+          .where((g) => g.syncStatus == SyncStatus.pending)
+          .toList()
+        ..sort((a, b) => a.updatedAt.compareTo(b.updatedAt)));
 
   @override
   Future<List<Habit>> pendingHabits() async => (habits.values
@@ -50,7 +57,15 @@ class InMemoryStore implements SyncLocalStore {
 
   @override
   Future<void> markSynced(
-      {List<Habit> habits = const [], List<HabitLog> logs = const []}) async {
+      {List<Habit> habits = const [],
+      List<HabitLog> logs = const [],
+      List<Goal> goals = const []}) async {
+    for (final g in goals) {
+      final cur = this.goals[g.id];
+      if (cur != null && cur.updatedAt == g.updatedAt) {
+        this.goals[g.id] = cur.copyWith(syncStatus: SyncStatus.synced);
+      }
+    }
     for (final h in habits) {
       final cur = this.habits[h.id];
       if (cur != null && cur.updatedAt == h.updatedAt) {
@@ -67,8 +82,19 @@ class InMemoryStore implements SyncLocalStore {
 
   @override
   Future<int> applyRemote(
-      {List<Habit> habits = const [], List<HabitLog> logs = const []}) async {
+      {List<Habit> habits = const [],
+      List<HabitLog> logs = const [],
+      List<Goal> goals = const []}) async {
     var overwritten = 0;
+    for (final r in goals) {
+      final res = resolveLww(local: this.goals[r.id], remote: r);
+      if (res == Resolution.keepLocal) continue;
+      if (res == Resolution.takeRemoteAsConflict) overwritten++;
+      this.goals[r.id] = r.copyWith(
+          syncStatus: res == Resolution.takeRemoteAsConflict
+              ? SyncStatus.conflict
+              : SyncStatus.synced);
+    }
     for (final r in habits) {
       final res = resolveLww(local: this.habits[r.id], remote: r);
       if (res == Resolution.keepLocal) continue;
@@ -103,6 +129,7 @@ class MemoryCursor implements SyncCursorStore {
 class FakeServer implements SyncRemote {
   final habits = <String, Habit>{};
   final logs = <String, HabitLog>{};
+  final goals = <String, Goal>{};
   final _modified = <String, int>{};
   var _clock = 0;
 
@@ -131,7 +158,8 @@ class FakeServer implements SyncRemote {
     }
     pushLog.add(r);
     final appliedH = <String>{}, appliedL = <String>{}, rejected = <String>{};
-    final cH = <Habit>[], cL = <HabitLog>[];
+    final appliedG = <String>{};
+    final cH = <Habit>[], cL = <HabitLog>[], cG = <Goal>[];
     for (final h in r.habits) {
       final cur = habits[h.id];
       if (cur == null || h.updatedAt.isAfter(cur.updatedAt)) {
@@ -160,11 +188,29 @@ class FakeServer implements SyncRemote {
         cL.add(cur);
       }
     }
+    for (final g in r.goals) {
+      if (g.habitId != null && !habits.containsKey(g.habitId)) {
+        rejected.add(g.id);
+        continue;
+      }
+      final cur = goals[g.id];
+      if (cur == null || g.updatedAt.isAfter(cur.updatedAt)) {
+        goals[g.id] = g.copyWith(syncStatus: SyncStatus.synced);
+        _modified['g${g.id}'] = ++_clock;
+        appliedG.add(g.id);
+      } else if (cur.sameContentAs(g)) {
+        appliedG.add(g.id);
+      } else {
+        cG.add(cur);
+      }
+    }
     return PushResponse(
         appliedHabits: appliedH,
         appliedLogs: appliedL,
+        appliedGoals: appliedG,
         conflictHabits: cH,
         conflictLogs: cL,
+        conflictGoals: cG,
         rejected: rejected);
   }
 
@@ -181,13 +227,16 @@ class FakeServer implements SyncRemote {
     final s = since == null ? 0 : since.difference(_stamp(0)).inMicroseconds;
     final hs = habits.values.where((h) => _modified['h${h.id}']! > s).toList();
     final ls = logs.values.where((l) => _modified['l${l.id}']! > s).toList();
+    final gs = goals.values.where((g) => _modified['g${g.id}']! > s).toList();
     final stamps = [
       ...hs.map((h) => _modified['h${h.id}']!),
       ...ls.map((l) => _modified['l${l.id}']!),
+      ...gs.map((g) => _modified['g${g.id}']!),
     ];
     return PullResponse(
       habits: hs,
       logs: ls,
+      goals: gs,
       serverTime: stamps.isEmpty
           ? since
           : _stamp(stamps.reduce((a, b) => a > b ? a : b)),

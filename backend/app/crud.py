@@ -1,14 +1,20 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app import models, schemas
 from app.models import utcnow
 
-HABIT_FIELDS = ("name", "description", "frequency", "color", "created_at", "updated_at", "deleted_at")
-LOG_FIELDS = ("habit_id", "date", "completed", "note", "updated_at", "deleted_at")
+HABIT_FIELDS = (
+    "name", "description", "frequency", "color", "kind", "target", "unit", "category",
+    "icon", "sort_order", "archived_at", "after_habit_id", "created_at", "updated_at", "deleted_at",
+)
+LOG_FIELDS = ("habit_id", "date", "completed", "note", "value", "skipped", "updated_at", "deleted_at")
+GOAL_FIELDS = (
+    "habit_id", "title", "unit", "target_value", "deadline", "created_at", "updated_at", "deleted_at",
+)
 
 
 # ---- users ----
@@ -25,6 +31,14 @@ def create_user(db: Session, email: str, password_hash: str) -> models.User:
     db.add(user)
     db.commit()
     return user
+
+
+def delete_user_and_data(db: Session, user_id: uuid.UUID) -> None:
+    """Children first (goals/logs reference habits)."""
+    for model in (models.Goal, models.HabitLog, models.Habit):
+        db.execute(delete(model).where(model.user_id == user_id))
+    db.execute(delete(models.User).where(models.User.id == user_id))
+    db.commit()
 
 
 # ---- sync ----
@@ -78,6 +92,16 @@ def apply_push(db: Session, user_id: uuid.UUID, req: schemas.PushRequest) -> sch
             resp.applied_logs, resp.conflicts.logs, schemas.HabitLogRecord,
         ):
             resp.rejected.append(log.id)
+    db.flush()
+    for goal in req.goals:
+        if goal.habit_id is not None:
+            parent = db.get(models.Habit, goal.habit_id)
+            if parent is None or parent.user_id != user_id:
+                resp.rejected.append(goal.id)
+                continue
+        if not _apply_lww(db, models.Goal, GOAL_FIELDS, user_id, goal,
+                          resp.applied_goals, resp.conflicts.goals, schemas.GoalRecord):
+            resp.rejected.append(goal.id)
     db.commit()
     return resp
 
@@ -89,10 +113,11 @@ def pull_changes(db: Session, user_id: uuid.UUID, since: datetime | None) -> sch
             stmt = stmt.where(model.server_modified_at > since)
         return list(db.scalars(stmt.order_by(model.server_modified_at)))
 
-    habits, logs = q(models.Habit), q(models.HabitLog)
-    stamps = [r.server_modified_at for r in habits + logs]
+    habits, logs, goals = q(models.Habit), q(models.HabitLog), q(models.Goal)
+    stamps = [r.server_modified_at for r in habits + logs + goals]
     return schemas.PullResponse(
         habits=[schemas.HabitRecord.model_validate(h) for h in habits],
         logs=[schemas.HabitLogRecord.model_validate(l) for l in logs],
+        goals=[schemas.GoalRecord.model_validate(g) for g in goals],
         server_time=max(stamps) if stamps else since,
     )

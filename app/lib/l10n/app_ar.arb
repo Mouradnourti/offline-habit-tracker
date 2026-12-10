@@ -1,0 +1,227 @@
+{
+  "@@locale": "ar",
+  "appTitle": "متتبع العادات",
+  "today": "اليوم",
+  "newHabit": "عادة جديدة",
+  "editHabit": "تعديل العادة",
+  "dailyLog": "سجل اليوم",
+  "stats": "الإحصاءات",
+  "more": "المزيد",
+  "goals": "الأهداف",
+  "focusTimer": "مؤقت التركيز",
+  "journal": "المفكرة",
+  "archivedHabits": "العادات المؤرشفة",
+  "account": "الحساب",
+  "syncConflicts": "تعارضات المزامنة",
+  "reorder": "إعادة الترتيب",
+  "done": "تم",
+  "all": "الكل",
+  "noHabitsYet": "لا توجد عادات بعد",
+  "noHabitsBody": "أضف أول عادة أو هدف دراسي.\nيُحفظ على هذا الجهاز حتى بدون إنترنت.",
+  "doneOfTotal": "{done} من {total} مكتملة",
+  "dayStreak": "{count, plural, =0{لا أيام متتالية} =1{يوم متتالٍ} =2{يومان متتاليان} few{{count} أيام متتالية} many{{count} يومًا متتاليًا} other{{count} يوم متتالٍ}}",
+  "weekStreak": "{count, plural, =0{لا أسابيع متتالية} =1{أسبوع متتالٍ} =2{أسبوعان متتاليان} few{{count} أسابيع متتالية} many{{count} أسبوعًا متتاليًا} other{{count} أسبوع متتالٍ}}",
+  "timesAWeek": "{n}× أسبوعيًا",
+  "thisWeekProgress": "{done}/{total} هذا الأسبوع",
+  "skipToday": "تخطي اليوم",
+  "removeSkip": "إلغاء تخطي اليوم",
+  "skipHint": "اليوم المتخطى لا يكسر سلسلتك",
+  "archiveHabit": "أرشفة العادة",
+  "skipped": "متخطى",
+  "markDone": "تحديد كمنجز",
+  "markNotDone": "تحديد كغير منجز",
+  "habitDone": "تم إنجاز {name}",
+  "habitNotDone": "{name} غير منجز",
+  "undo": "تراجع",
+  "name": "الاسم",
+  "nameHint": "مثال: دراسة الخوارزميات",
+  "nameRequired": "أدخل اسمًا",
+  "descriptionOptional": "الوصف (اختياري)",
+  "categoryOptional": "الفئة (اختياري)",
+  "howTrack": "كيف تريد تتبعها؟",
+  "kindDone": "منجز",
+  "kindCount": "عدّاد",
+  "kindMinutes": "دقائق",
+  "dailyTarget": "الهدف اليومي",
+  "dailyTargetMinutes": "الهدف اليومي (دقائق)",
+  "unit": "الوحدة",
+  "repeat": "التكرار",
+  "scheduleDaily": "كل يوم",
+  "scheduleWeekdays": "الاثنين–الجمعة",
+  "scheduleDays": "أيام",
+  "scheduleWeekly": "أسبوعي",
+  "timesAWeekAnyDays": "{n} مرات أسبوعيًا، في أي يوم",
+  "dailyReminder": "تذكير يومي",
+  "off": "متوقف",
+  "everyDayAt": "كل يوم في {time}",
+  "changeTime": "تغيير الوقت",
+  "colour": "اللون",
+  "createHabit": "إنشاء العادة",
+  "saveChanges": "حفظ التغييرات",
+  "reminderBody": "حان وقت عادتك",
+  "notificationsOff": "الإشعارات متوقفة، لم يتم ضبط تذكير.",
+  "deleteHabitTitle": "حذف العادة؟",
+  "deleteHabitBody": "سيُحذف سجلها أيضًا، وتتم مزامنة ذلك مع أجهزتك الأخرى. أرشفها بدلًا من ذلك للاحتفاظ بالسجل.",
+  "cancel": "إلغاء",
+  "delete": "حذف",
+  "archive": "أرشفة",
+  "unarchive": "إلغاء الأرشفة",
+  "appearance": "المظهر",
+  "themeSystem": "النظام",
+  "themeLight": "فاتح",
+  "themeDark": "داكن",
+  "language": "اللغة",
+  "languageSystem": "لغة النظام",
+  "yourData": "بياناتك",
+  "copyJson": "نسخ كل البيانات بصيغة JSON",
+  "copiedToClipboard": "تم النسخ إلى الحافظة",
+  "shareJson": "مشاركة JSON",
+  "shareCsv": "مشاركة CSV",
+  "signInToSync": "سجّل الدخول للمزامنة",
+  "createAccount": "إنشاء حساب",
+  "signIn": "تسجيل الدخول",
+  "alreadyHaveAccount": "لدي حساب بالفعل",
+  "syncIsOn": "المزامنة مفعّلة",
+  "syncIsOnBody": "عاداتك محفوظة ومتزامنة بين أجهزتك.",
+  "signOutKeep": "تسجيل الخروج (مع إبقاء البيانات على هذا الجهاز)",
+  "email": "البريد الإلكتروني",
+  "password": "كلمة المرور (8 أحرف على الأقل)",
+  "optionalAccount": "اختياري. كل شيء يعمل بدون إنترنت ودون حساب.",
+  "last7Days": "آخر 7 أيام",
+  "last30Days": "آخر 30 يومًا",
+  "overallCompletion": "نسبة الإنجاز الإجمالية خلال آخر {days} يومًا",
+  "addHabitForStats": "أضف عادة لترى الإحصاءات.",
+  "thisWeek": "هذا الأسبوع",
+  "last12Weeks": "آخر 12 أسبوعًا",
+  "milestones": "الإنجازات",
+  "milestonesEarned": "تم الحصول على {earned} من {total}. اضغط مطولًا على الشارة لمعرفة الطريقة.",
+  "noScheduledDays": "لا توجد أيام مجدولة بعد",
+  "percentCompleted": "{percent}٪ مكتمل",
+  "nothingArchived": "لا شيء مؤرشف.",
+  "restore": "استعادة",
+  "noGoalsYet": "لا أهداف بعد. هدف مثل «قراءة 20 فصلًا قبل مارس» يتقدّم مع عادتك.",
+  "newGoal": "هدف جديد",
+  "start": "ابدأ",
+  "stop": "إيقاف",
+  "@doneOfTotal": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@dayStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@weekStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@timesAWeek": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@thisWeekProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@habitDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@habitNotDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@timesAWeekAnyDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@everyDayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@overallCompletion": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@milestonesEarned": {
+    "placeholders": {
+      "earned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@percentCompleted": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "navToday": "اليوم",
+  "navInsights": "التحليلات",
+  "navGoals": "الأهداف",
+  "navProfile": "الملف",
+  "greetMorning": "صباح الخير",
+  "greetAfternoon": "مساء الخير",
+  "greetEvening": "مساء الخير",
+  "allDoneToday": "أنجزت كل شيء اليوم. عمل رائع!",
+  "quote0": "خطوات صغيرة كل يوم.",
+  "quote1": "الاستمرارية تتفوق على الشدة.",
+  "quote2": "احضر، والباقي يأتي.",
+  "quote3": "لا تكسر السلسلة.",
+  "quote4": "عادة واحدة في كل مرة.",
+  "quote5": "التقدم لا الكمال.",
+  "quote6": "أنت ما تفعله باستمرار.",
+  "bestStreakPill": "أفضل سلسلة {n}",
+  "levelPill": "المستوى {n}",
+  "xpToNext": "{done}/{total} نقطة خبرة للمستوى {next}",
+  "moodQuestion": "كيف تشعر اليوم؟",
+  "mood1": "سيئ جدًا",
+  "mood2": "منخفض",
+  "mood3": "عادي",
+  "mood4": "جيد",
+  "mood5": "ممتاز",
+  "moodLast14": "المزاج (آخر 14 يومًا)",
+  "studyBySubject": "وقت الدراسة حسب المادة",
+  "afterHabit": "بعد {name}",
+  "minutesShort": "{n} د"
+}

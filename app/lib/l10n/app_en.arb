@@ -1,0 +1,268 @@
+{
+  "@@locale": "en",
+  "appTitle": "Habit Tracker",
+  "today": "Today",
+  "newHabit": "New habit",
+  "editHabit": "Edit habit",
+  "dailyLog": "Daily log",
+  "stats": "Stats",
+  "more": "More",
+  "goals": "Goals",
+  "focusTimer": "Focus timer",
+  "journal": "Journal",
+  "archivedHabits": "Archived habits",
+  "account": "Account",
+  "syncConflicts": "Sync conflicts",
+  "reorder": "Reorder",
+  "done": "Done",
+  "all": "All",
+  "noHabitsYet": "No habits yet",
+  "noHabitsBody": "Add your first habit or study goal.\nIt is saved on this device, even offline.",
+  "doneOfTotal": "{done} of {total} done",
+  "@doneOfTotal": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dayStreak": "{count, plural, =1{{count} day streak} other{{count} days streak}}",
+  "@dayStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weekStreak": "{count, plural, =1{{count} week streak} other{{count} weeks streak}}",
+  "@weekStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timesAWeek": "{n}× a week",
+  "@timesAWeek": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "thisWeekProgress": "{done}/{total} this week",
+  "@thisWeekProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "skipToday": "Skip today",
+  "removeSkip": "Remove skip for today",
+  "skipHint": "A skipped day does not break your streak",
+  "archiveHabit": "Archive habit",
+  "skipped": "Skipped",
+  "markDone": "Mark done",
+  "markNotDone": "Mark not done",
+  "habitDone": "{name} done",
+  "@habitDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "habitNotDone": "{name} marked not done",
+  "@habitNotDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "undo": "Undo",
+  "name": "Name",
+  "nameHint": "e.g. Study algorithms",
+  "nameRequired": "Give it a name",
+  "descriptionOptional": "Description (optional)",
+  "categoryOptional": "Category (optional)",
+  "howTrack": "How do you track it?",
+  "kindDone": "Done",
+  "kindCount": "Count",
+  "kindMinutes": "Minutes",
+  "dailyTarget": "Daily target",
+  "dailyTargetMinutes": "Daily target (minutes)",
+  "unit": "Unit",
+  "repeat": "Repeat",
+  "scheduleDaily": "Daily",
+  "scheduleWeekdays": "Mon–Fri",
+  "scheduleDays": "Days",
+  "scheduleWeekly": "Weekly",
+  "timesAWeekAnyDays": "{n} times a week, any days",
+  "@timesAWeekAnyDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyReminder": "Daily reminder",
+  "off": "Off",
+  "everyDayAt": "Every day at {time}",
+  "@everyDayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "changeTime": "Change time",
+  "colour": "Colour",
+  "createHabit": "Create habit",
+  "saveChanges": "Save changes",
+  "reminderBody": "Time for your habit",
+  "notificationsOff": "Notifications are off, so no reminder was set.",
+  "deleteHabitTitle": "Delete habit?",
+  "deleteHabitBody": "Its history is removed too. This syncs to your other devices. Archive it instead to keep the history.",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "archive": "Archive",
+  "unarchive": "Unarchive",
+  "appearance": "Appearance",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "language": "Language",
+  "languageSystem": "System default",
+  "yourData": "Your data",
+  "copyJson": "Copy all data as JSON",
+  "copiedToClipboard": "Copied to clipboard",
+  "shareJson": "Share JSON",
+  "shareCsv": "Share CSV",
+  "signInToSync": "Sign in to sync",
+  "createAccount": "Create an account",
+  "signIn": "Sign in",
+  "alreadyHaveAccount": "I already have an account",
+  "syncIsOn": "Sync is on",
+  "syncIsOnBody": "Your habits are backed up and shared across your devices.",
+  "signOutKeep": "Sign out (keeps data on this device)",
+  "email": "Email",
+  "password": "Password (min 8 characters)",
+  "optionalAccount": "Optional. Everything works offline without an account.",
+  "last7Days": "Last 7 days",
+  "last30Days": "Last 30 days",
+  "overallCompletion": "overall completion over the last {days} days",
+  "@overallCompletion": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "addHabitForStats": "Add a habit to see stats.",
+  "thisWeek": "This week",
+  "last12Weeks": "Last 12 weeks",
+  "milestones": "Milestones",
+  "milestonesEarned": "{earned} of {total} earned. Long-press a badge to see how.",
+  "@milestonesEarned": {
+    "placeholders": {
+      "earned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "noScheduledDays": "No scheduled days yet",
+  "percentCompleted": "{percent}% completed",
+  "@percentCompleted": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingArchived": "Nothing archived.",
+  "restore": "Restore",
+  "noGoalsYet": "No goals yet. A goal like \"Read 20 chapters by March\" fills up as you log its habit.",
+  "newGoal": "New goal",
+  "start": "Start",
+  "stop": "Stop",
+  "navToday": "Today",
+  "navInsights": "Insights",
+  "navGoals": "Goals",
+  "navProfile": "Profile",
+  "greetMorning": "Good morning",
+  "greetAfternoon": "Good afternoon",
+  "greetEvening": "Good evening",
+  "allDoneToday": "All done today. Great work!",
+  "quote0": "Small steps, every day.",
+  "quote1": "Consistency beats intensity.",
+  "quote2": "Show up. The rest follows.",
+  "quote3": "Don't break the chain.",
+  "quote4": "One habit at a time.",
+  "quote5": "Progress, not perfection.",
+  "quote6": "You are what you repeatedly do.",
+  "bestStreakPill": "{n} best streak",
+  "@bestStreakPill": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "levelPill": "Level {n}",
+  "@levelPill": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "xpToNext": "{done}/{total} XP to level {next}",
+  "@xpToNext": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "next": {
+        "type": "int"
+      }
+    }
+  },
+  "moodQuestion": "How are you feeling today?",
+  "mood1": "Awful",
+  "mood2": "Low",
+  "mood3": "Okay",
+  "mood4": "Good",
+  "mood5": "Great",
+  "moodLast14": "Mood (last 14 days)",
+  "studyBySubject": "Study time by subject",
+  "afterHabit": "after {name}",
+  "@afterHabit": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesShort": "{n} min",
+  "@minutesShort": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
+}

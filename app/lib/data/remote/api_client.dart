@@ -23,12 +23,20 @@ class AuthException implements Exception {
 class ApiClient implements SyncRemote {
   ApiClient({
     required this.tokenReader,
+    this.refreshTokenReader,
+    this.onTokens,
     http.Client? client,
     this.baseUrl = apiBaseUrl,
     this.timeout = const Duration(seconds: 20),
   }) : _http = client ?? http.Client();
 
   final Future<String?> Function() tokenReader;
+
+  /// When set, a 401 triggers one silent token refresh and a retry.
+  final Future<String?> Function()? refreshTokenReader;
+
+  /// Called with every new (access, refresh) pair so the app can persist it.
+  final Future<void> Function(String access, String? refresh)? onTokens;
   final http.Client _http;
   final String baseUrl;
   final Duration timeout;
@@ -49,10 +57,68 @@ class ApiClient implements SyncRemote {
         ));
     final body = jsonDecode(res.body);
     if (res.statusCode == 200 || res.statusCode == 201) {
-      return body['access_token'] as String;
+      final access = body['access_token'] as String;
+      await onTokens?.call(access, body['refresh_token'] as String?);
+      return access;
     }
     final detail = body is Map ? body['detail'] : null;
     throw AuthException(detail is String ? detail : 'Authentication failed');
+  }
+
+  /// Trades the refresh token for a new pair. Returns the new access token,
+  /// or null if there is no refresh token or the server refused it.
+  Future<String?> _refresh() async {
+    final refresh = await refreshTokenReader?.call();
+    if (refresh == null) return null;
+    final res = await _send(() => _http.post(
+          Uri.parse('$baseUrl/auth/refresh'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'refresh_token': refresh}),
+        ));
+    if (res.statusCode != 200) return null;
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final access = body['access_token'] as String;
+    await onTokens?.call(access, body['refresh_token'] as String?);
+    return access;
+  }
+
+  // ---- account ----
+
+  Future<void> requestPasswordReset(String email) async {
+    await _send(() => _http.post(
+          Uri.parse('$baseUrl/auth/password-reset/request'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'email': email}),
+        ));
+  }
+
+  Future<void> confirmPasswordReset(String token, String newPassword) async {
+    final res = await _send(() => _http.post(
+          Uri.parse('$baseUrl/auth/password-reset/confirm'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'token': token.trim(), 'new_password': newPassword}),
+        ));
+    if (res.statusCode != 204) throw AuthException(_detail(res, 'Reset failed'));
+  }
+
+  /// Permanently deletes the server account and its data.
+  Future<void> deleteAccount(String password) async {
+    final res = await _authed((t) => _http.post(
+          Uri.parse('$baseUrl/auth/delete-account'),
+          headers: _headers(t),
+          body: jsonEncode({'password': password}),
+        ), allow: {403});
+    if (res.statusCode == 403) throw AuthException('Wrong password');
+  }
+
+  String _detail(http.Response res, String fallback) {
+    try {
+      final b = jsonDecode(res.body);
+      final d = b is Map ? b['detail'] : null;
+      return d is String ? d : fallback;
+    } catch (_) {
+      return fallback;
+    }
   }
 
   // ---- sync ----
@@ -65,6 +131,7 @@ class ApiClient implements SyncRemote {
           body: jsonEncode({
             'habits': request.habits.map((h) => h.toWire()).toList(),
             'logs': request.logs.map((l) => l.toWire()).toList(),
+            'goals': request.goals.map((g) => g.toWire()).toList(),
           }),
         ));
     final j = jsonDecode(res.body) as Map<String, dynamic>;
@@ -72,8 +139,10 @@ class ApiClient implements SyncRemote {
     return PushResponse(
       appliedHabits: _ids(j['applied_habits']),
       appliedLogs: _ids(j['applied_logs']),
+      appliedGoals: _ids(j['applied_goals']),
       conflictHabits: _list(c['habits'], Habit.fromWire),
       conflictLogs: _list(c['logs'], HabitLog.fromWire),
+      conflictGoals: _list(c['goals'], Goal.fromWire),
       rejected: _ids(j['rejected']),
     );
   }
@@ -89,6 +158,7 @@ class ApiClient implements SyncRemote {
     return PullResponse(
       habits: _list(j['habits'], Habit.fromWire),
       logs: _list(j['logs'], HabitLog.fromWire),
+      goals: _list(j['goals'], Goal.fromWire),
       serverTime: st == null ? null : DateTime.parse(st).toUtc(),
     );
   }
@@ -101,11 +171,19 @@ class ApiClient implements SyncRemote {
       };
 
   Future<http.Response> _authed(
-      Future<http.Response> Function(String token) call) async {
+      Future<http.Response> Function(String token) call,
+      {Set<int> allow = const {}}) async {
     final token = await tokenReader();
     if (token == null) throw AuthSyncException();
-    final res = await _send(() => call(token));
-    if (res.statusCode == 401) throw AuthSyncException();
+    var res = await _send(() => call(token));
+    if (res.statusCode == 401) {
+      final fresh = await _refresh();
+      if (fresh == null) throw AuthSyncException();
+      res = await _send(() => call(fresh));
+      if (res.statusCode == 401) throw AuthSyncException();
+    }
+    if (allow.contains(res.statusCode)) return res;
+    if (res.statusCode == 429) throw NetworkSyncException('Rate limited, will retry');
     if (res.statusCode >= 500) {
       throw NetworkSyncException('Server error ${res.statusCode}');
     }

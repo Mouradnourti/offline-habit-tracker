@@ -1,0 +1,187 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
+
+/// "HH:mm" 24h time of day, as stored.
+String formatTime(int hour, int minute) =>
+    '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+({int hour, int minute})? parseTime(String? v) {
+  if (v == null) return null;
+  final p = v.split(':');
+  if (p.length != 2) return null;
+  final h = int.tryParse(p[0]), m = int.tryParse(p[1]);
+  if (h == null || m == null || h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return (hour: h, minute: m);
+}
+
+/// Stable positive notification id for a habit.
+int notificationIdFor(String habitId) => habitId.hashCode & 0x7fffffff;
+
+/// The next moment at [hour]:[minute] strictly after [now].
+DateTime nextOccurrence(DateTime now, int hour, int minute) {
+  final today = DateTime(now.year, now.month, now.day, hour, minute);
+  return today.isAfter(now) ? today : DateTime(now.year, now.month, now.day + 1, hour, minute);
+}
+
+const snoozeActionId = 'snooze';
+const snoozeMinutes = 10;
+
+/// Id of the one-off snoozed notification (never collides with the daily one).
+int snoozeIdFor(String habitId) => (notificationIdFor(habitId) + 1) & 0x7fffffff;
+
+DateTime snoozeUntil(DateTime now, [int minutes = snoozeMinutes]) =>
+    now.add(Duration(minutes: minutes));
+
+/// Payload carried by every reminder so a snooze can recreate it (JSON, so any text is safe).
+String reminderPayload(String habitId, String name, String body) =>
+    jsonEncode([habitId, name, body]);
+
+({String id, String name, String body})? parsePayload(String? p) {
+  if (p == null) return null;
+  try {
+    final v = jsonDecode(p);
+    if (v is List && v.length == 3 && v.every((e) => e is String)) {
+      return (id: v[0] as String, name: v[1] as String, body: v[2] as String);
+    }
+  } catch (_) {}
+  return null;
+}
+
+/// Runs in a background isolate when the user taps "Snooze" on a reminder.
+@pragma('vm:entry-point')
+Future<void> handleReminderAction(NotificationResponse r) async {
+  if (r.actionId != snoozeActionId) return;
+  final p = parsePayload(r.payload);
+  if (p == null) return;
+  tz_data.initializeTimeZones();
+  try {
+    final name = (await FlutterTimezone.getLocalTimezone()).identifier;
+    tz.setLocalLocation(tz.getLocation(name));
+  } catch (_) {
+    tz.setLocalLocation(tz.UTC);
+  }
+  final plugin = FlutterLocalNotificationsPlugin();
+  await plugin.initialize(
+    settings: const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+    ),
+  );
+  await plugin.zonedSchedule(
+    id: snoozeIdFor(p.id),
+    title: p.name,
+    body: p.body,
+    scheduledDate: tz.TZDateTime.from(snoozeUntil(DateTime.now()), tz.local),
+    notificationDetails: const NotificationDetails(android: ReminderService.channel),
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    payload: reminderPayload(p.id, p.name, p.body),
+  );
+}
+
+/// Daily local reminders per habit. They live on the device only (they are
+/// not synced) and work fully offline.
+class ReminderService {
+  ReminderService(this._prefs, {FlutterLocalNotificationsPlugin? plugin})
+      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+
+  final SharedPreferences _prefs;
+  final FlutterLocalNotificationsPlugin _plugin;
+  bool _ready = false;
+
+  static const _prefix = 'reminder_';
+  static const channel = AndroidNotificationDetails(
+    'habit_reminders',
+    'Habit reminders',
+    channelDescription: 'Daily reminders for your habits',
+    importance: Importance.high,
+    priority: Priority.high,
+    actions: [
+      AndroidNotificationAction(snoozeActionId, 'Snooze 10 min',
+          cancelNotification: true),
+    ],
+  );
+
+  /// Saved reminder times keyed by habit id.
+  Map<String, String> all() => {
+        for (final k in _prefs.getKeys())
+          if (k.startsWith(_prefix))
+            k.substring(_prefix.length): _prefs.getString(k)!
+      };
+
+  Future<void> init() async {
+    if (_ready || kIsWeb) return;
+    tz_data.initializeTimeZones();
+    try {
+      final name = (await FlutterTimezone.getLocalTimezone()).identifier;
+      tz.setLocalLocation(tz.getLocation(name));
+    } catch (_) {
+      tz.setLocalLocation(tz.UTC); // better than crashing; times still repeat daily
+    }
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+      onDidReceiveNotificationResponse: handleReminderAction,
+      onDidReceiveBackgroundNotificationResponse: handleReminderAction,
+    );
+    _ready = true;
+  }
+
+  /// Asks for the Android 13+ notification permission. Returns whether granted.
+  Future<bool> requestPermission() async {
+    await init();
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.requestNotificationsPermission() ?? true;
+  }
+
+  Future<void> set(String habitId, String habitName, int hour, int minute,
+      {String body = 'Time for your habit'}) async {
+    await init();
+    await _prefs.setString('$_prefix$habitId', formatTime(hour, minute));
+    await _schedule(habitId, habitName, hour, minute, body);
+  }
+
+  Future<void> clear(String habitId) async {
+    await _prefs.remove('$_prefix$habitId');
+    if (!_ready) await init();
+    await _plugin.cancel(id: notificationIdFor(habitId));
+  }
+
+  /// Re-creates every saved schedule (after a reboot or app update) and
+  /// removes reminders whose habit no longer exists or is archived.
+  Future<void> restore(Map<String, String> activeHabitNames,
+      {String body = 'Time for your habit'}) async {
+    await init();
+    for (final e in all().entries) {
+      final name = activeHabitNames[e.key];
+      final t = parseTime(e.value);
+      if (name == null || t == null) {
+        await clear(e.key);
+      } else {
+        await _schedule(e.key, name, t.hour, t.minute, body);
+      }
+    }
+  }
+
+  Future<void> _schedule(
+      String habitId, String name, int hour, int minute, String body) async {
+    final next = nextOccurrence(DateTime.now(), hour, minute);
+    await _plugin.zonedSchedule(
+      id: notificationIdFor(habitId),
+      title: name,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(next, tz.local),
+      notificationDetails: const NotificationDetails(android: channel),
+      payload: reminderPayload(habitId, name, body),
+      // Inexact: no exact-alarm permission needed; may fire a few minutes late.
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+}

@@ -26,6 +26,12 @@ abstract interface class SyncRecord {
 DateTime? _parseUtc(Object? v) =>
     v == null ? null : DateTime.parse(v as String).toUtc();
 
+class HabitKind {
+  static const check = 'check';
+  static const count = 'count';
+  static const duration = 'duration';
+}
+
 class Habit implements SyncRecord {
   const Habit({
     required this.id,
@@ -33,6 +39,14 @@ class Habit implements SyncRecord {
     this.description = '',
     this.frequency = 'daily',
     this.color = 0,
+    this.kind = HabitKind.check,
+    this.target = 1,
+    this.unit = '',
+    this.category = '',
+    this.icon = '',
+    this.sortOrder = 0,
+    this.archivedAt,
+    this.afterHabitId,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -49,6 +63,22 @@ class Habit implements SyncRecord {
 
   /// Index into the app's colour palette.
   final int color;
+
+  /// 'check' (done / not done), 'count' or 'duration' (minutes).
+  final String kind;
+
+  /// Daily amount that counts as done, for count/duration habits.
+  final int target;
+  final String unit;
+  final String category;
+
+  /// A single emoji, or empty.
+  final String icon;
+  final int sortOrder;
+  final DateTime? archivedAt;
+
+  /// Habit stacking: "do this after the anchor habit".
+  final String? afterHabitId;
   final DateTime createdAt;
   @override
   final DateTime updatedAt;
@@ -57,12 +87,24 @@ class Habit implements SyncRecord {
   final SyncStatus syncStatus;
 
   bool get isDeleted => deletedAt != null;
+  bool get isArchived => archivedAt != null;
+  bool get isMeasured => kind != HabitKind.check;
 
   Habit copyWith({
     String? name,
     String? description,
     String? frequency,
     int? color,
+    String? kind,
+    int? target,
+    String? unit,
+    String? category,
+    String? icon,
+    int? sortOrder,
+    DateTime? archivedAt,
+    bool clearArchivedAt = false,
+    String? afterHabitId,
+    bool clearAfter = false,
     DateTime? updatedAt,
     DateTime? deletedAt,
     SyncStatus? syncStatus,
@@ -73,6 +115,14 @@ class Habit implements SyncRecord {
         description: description ?? this.description,
         frequency: frequency ?? this.frequency,
         color: color ?? this.color,
+        kind: kind ?? this.kind,
+        target: target ?? this.target,
+        unit: unit ?? this.unit,
+        category: category ?? this.category,
+        icon: icon ?? this.icon,
+        sortOrder: sortOrder ?? this.sortOrder,
+        archivedAt: clearArchivedAt ? null : (archivedAt ?? this.archivedAt),
+        afterHabitId: clearAfter ? null : (afterHabitId ?? this.afterHabitId),
         createdAt: createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         deletedAt: deletedAt ?? this.deletedAt,
@@ -87,6 +137,14 @@ class Habit implements SyncRecord {
       other.description == description &&
       other.frequency == frequency &&
       other.color == color &&
+      other.kind == kind &&
+      other.target == target &&
+      other.unit == unit &&
+      other.category == category &&
+      other.icon == icon &&
+      other.sortOrder == sortOrder &&
+      other.archivedAt == archivedAt &&
+      other.afterHabitId == afterHabitId &&
       other.createdAt == createdAt &&
       other.updatedAt == updatedAt &&
       other.deletedAt == deletedAt;
@@ -97,6 +155,14 @@ class Habit implements SyncRecord {
         'description': description,
         'frequency': frequency,
         'color': color,
+        'kind': kind,
+        'target': target,
+        'unit': unit,
+        'category': category,
+        'icon': icon,
+        'sort_order': sortOrder,
+        'archived_at': archivedAt?.toUtc().toIso8601String(),
+        'after_habit_id': afterHabitId,
         'created_at': createdAt.toUtc().toIso8601String(),
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted_at': deletedAt?.toUtc().toIso8601String(),
@@ -109,6 +175,14 @@ class Habit implements SyncRecord {
         description: (j['description'] as String?) ?? '',
         frequency: (j['frequency'] as String?) ?? 'daily',
         color: (j['color'] as num?)?.toInt() ?? 0,
+        kind: (j['kind'] as String?) ?? HabitKind.check,
+        target: (j['target'] as num?)?.toInt() ?? 1,
+        unit: (j['unit'] as String?) ?? '',
+        category: (j['category'] as String?) ?? '',
+        icon: (j['icon'] as String?) ?? '',
+        sortOrder: (j['sort_order'] as num?)?.toInt() ?? 0,
+        archivedAt: _parseUtc(j['archived_at']),
+        afterHabitId: j['after_habit_id'] as String?,
         createdAt: _parseUtc(j['created_at'])!,
         updatedAt: _parseUtc(j['updated_at'])!,
         deletedAt: _parseUtc(j['deleted_at']),
@@ -123,6 +197,8 @@ class HabitLog implements SyncRecord {
     required this.date,
     required this.completed,
     this.note = '',
+    this.value = 0,
+    this.skipped = false,
     required this.updatedAt,
     this.deletedAt,
     this.syncStatus = SyncStatus.pending,
@@ -136,6 +212,12 @@ class HabitLog implements SyncRecord {
   final String date;
   final bool completed;
   final String note;
+
+  /// Amount logged for count/duration habits (0 for plain check habits).
+  final int value;
+
+  /// An excused day: it neither counts as done nor breaks a streak.
+  final bool skipped;
   @override
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -147,6 +229,8 @@ class HabitLog implements SyncRecord {
   HabitLog copyWith({
     bool? completed,
     String? note,
+    int? value,
+    bool? skipped,
     DateTime? updatedAt,
     DateTime? deletedAt,
     SyncStatus? syncStatus,
@@ -157,6 +241,8 @@ class HabitLog implements SyncRecord {
         date: date,
         completed: completed ?? this.completed,
         note: note ?? this.note,
+        value: value ?? this.value,
+        skipped: skipped ?? this.skipped,
         updatedAt: updatedAt ?? this.updatedAt,
         deletedAt: deletedAt ?? this.deletedAt,
         syncStatus: syncStatus ?? this.syncStatus,
@@ -170,6 +256,8 @@ class HabitLog implements SyncRecord {
       other.date == date &&
       other.completed == completed &&
       other.note == note &&
+      other.value == value &&
+      other.skipped == skipped &&
       other.updatedAt == updatedAt &&
       other.deletedAt == deletedAt;
 
@@ -179,6 +267,8 @@ class HabitLog implements SyncRecord {
         'date': date,
         'completed': completed,
         'note': note,
+        'value': value,
+        'skipped': skipped,
         'updated_at': updatedAt.toUtc().toIso8601String(),
         'deleted_at': deletedAt?.toUtc().toIso8601String(),
       };
@@ -189,6 +279,106 @@ class HabitLog implements SyncRecord {
         date: j['date'] as String,
         completed: j['completed'] as bool,
         note: (j['note'] as String?) ?? '',
+        value: (j['value'] as num?)?.toInt() ?? 0,
+        skipped: (j['skipped'] as bool?) ?? false,
+        updatedAt: _parseUtc(j['updated_at'])!,
+        deletedAt: _parseUtc(j['deleted_at']),
+        syncStatus: SyncStatus.synced,
+      );
+}
+
+/// A longer-term target, e.g. "Read 20 chapters by 31 March". When [habitId] is
+/// set, progress is summed from that habit's logs since the goal was created.
+class Goal implements SyncRecord {
+  const Goal({
+    required this.id,
+    this.habitId,
+    required this.title,
+    this.unit = '',
+    this.targetValue = 1,
+    this.deadline,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    this.syncStatus = SyncStatus.pending,
+  });
+
+  @override
+  final String id;
+  final String? habitId;
+  final String title;
+  final String unit;
+  final int targetValue;
+
+  /// Calendar day 'yyyy-MM-dd' (no time zone), or null.
+  final String? deadline;
+  final DateTime createdAt;
+  @override
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  @override
+  final SyncStatus syncStatus;
+
+  bool get isDeleted => deletedAt != null;
+
+  Goal copyWith({
+    String? title,
+    String? unit,
+    int? targetValue,
+    String? deadline,
+    bool clearDeadline = false,
+    String? habitId,
+    bool clearHabit = false,
+    DateTime? updatedAt,
+    DateTime? deletedAt,
+    SyncStatus? syncStatus,
+  }) =>
+      Goal(
+        id: id,
+        habitId: clearHabit ? null : (habitId ?? this.habitId),
+        title: title ?? this.title,
+        unit: unit ?? this.unit,
+        targetValue: targetValue ?? this.targetValue,
+        deadline: clearDeadline ? null : (deadline ?? this.deadline),
+        createdAt: createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        deletedAt: deletedAt ?? this.deletedAt,
+        syncStatus: syncStatus ?? this.syncStatus,
+      );
+
+  @override
+  bool sameContentAs(SyncRecord other) =>
+      other is Goal &&
+      other.id == id &&
+      other.habitId == habitId &&
+      other.title == title &&
+      other.unit == unit &&
+      other.targetValue == targetValue &&
+      other.deadline == deadline &&
+      other.createdAt == createdAt &&
+      other.updatedAt == updatedAt &&
+      other.deletedAt == deletedAt;
+
+  Map<String, Object?> toWire() => {
+        'id': id,
+        'habit_id': habitId,
+        'title': title,
+        'unit': unit,
+        'target_value': targetValue,
+        'deadline': deadline,
+        'created_at': createdAt.toUtc().toIso8601String(),
+        'updated_at': updatedAt.toUtc().toIso8601String(),
+        'deleted_at': deletedAt?.toUtc().toIso8601String(),
+      };
+
+  factory Goal.fromWire(Map<String, dynamic> j) => Goal(
+        id: j['id'] as String,
+        habitId: j['habit_id'] as String?,
+        title: j['title'] as String,
+        unit: (j['unit'] as String?) ?? '',
+        targetValue: (j['target_value'] as num?)?.toInt() ?? 1,
+        deadline: j['deadline'] as String?,
+        createdAt: _parseUtc(j['created_at'])!,
         updatedAt: _parseUtc(j['updated_at'])!,
         deletedAt: _parseUtc(j['deleted_at']),
         syncStatus: SyncStatus.synced,

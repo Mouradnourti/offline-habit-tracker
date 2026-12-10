@@ -30,7 +30,7 @@ class SyncReport {
 /// Guarantees:
 ///  * Local data is never deleted by a failed sync. Rows are marked synced
 ///    only after the server acknowledged exactly that version.
-///  * Pushes go oldest-first, habits before logs, in chunks, so progress is
+///  * Pushes go oldest-first, habits, then logs, then goals, in chunks, so progress is
 ///    kept if a later chunk fails.
 ///  * The pull cursor advances only after the pulled data has been applied.
 class SyncEngine {
@@ -52,6 +52,7 @@ class SyncEngine {
     // ---- push ----
     final habits = await store.pendingHabits();
     final logs = await store.pendingLogs();
+    final goals = await store.pendingGoals();
 
     for (final chunk in _chunks(habits)) {
       final res = await remote.push(PushRequest(habits: chunk));
@@ -69,17 +70,26 @@ class SyncEngine {
       rejected += chunk.where((l) => res.rejected.contains(l.id)).length;
       overwritten += await store.applyRemote(logs: res.conflictLogs);
     }
+    for (final chunk in _chunks(goals)) {
+      final res = await remote.push(PushRequest(goals: chunk));
+      final ok = chunk.where((g) => res.appliedGoals.contains(g.id)).toList();
+      await store.markSynced(goals: ok);
+      pushed += ok.length;
+      rejected += chunk.where((g) => res.rejected.contains(g.id)).length;
+      overwritten += await store.applyRemote(goals: res.conflictGoals);
+    }
 
     // ---- pull ----
     final since = await cursor.read();
     final pull = await remote.pull(since);
-    overwritten += await store.applyRemote(habits: pull.habits, logs: pull.logs);
+    overwritten += await store.applyRemote(
+        habits: pull.habits, logs: pull.logs, goals: pull.goals);
     final next = pull.serverTime;
     if (next != null) await cursor.write(next);
 
     return SyncReport(
       pushed: pushed,
-      pulled: pull.habits.length + pull.logs.length,
+      pulled: pull.habits.length + pull.logs.length + pull.goals.length,
       overwrittenLocalEdits: overwritten,
       rejected: rejected,
     );

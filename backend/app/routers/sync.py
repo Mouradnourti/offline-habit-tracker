@@ -4,9 +4,10 @@ from sqlalchemy.orm import Session
 
 from app import crud, models, schemas
 from app.core.deps import current_user
+from app.core.ratelimit import limit_sync
 from app.db.session import get_db
 
-router = APIRouter(prefix="/sync", tags=["sync"])
+router = APIRouter(prefix="/sync", tags=["sync"], dependencies=[Depends(limit_sync)])
 
 
 @router.get("", response_model=schemas.PullResponse)

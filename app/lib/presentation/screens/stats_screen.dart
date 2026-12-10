@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../providers.dart';
 import '../theme.dart';
+import '../widgets/activity_charts.dart';
+import '../../domain/models.dart';
+import '../../domain/mood.dart';
+import '../../domain/stats.dart' show dateKey;
 
 class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({super.key});
@@ -20,14 +25,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final rates = [for (final s in items) s.rate(_days)].whereType<double>().toList();
     final overall = rates.isEmpty ? null : rates.reduce((a, b) => a + b) / rates.length;
     final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
+    final today = items.isEmpty ? DateTime.now() : items.first.today;
+    final byHabit = [for (final s in items) s.completedDays];
+    final week = countsFor(byHabit, today, 7);
+    final heat = countsFor(byHabit, today, 84);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Stats')),
+      appBar: AppBar(title: Text(l.stats)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 7, label: Text('Last 7 days')),
-            ButtonSegment(value: 30, label: Text('Last 30 days')),
+          segments: [
+            ButtonSegment(value: 7, label: Text(l.last7Days)),
+            ButtonSegment(value: 30, label: Text(l.last30Days)),
           ],
           selected: {_days},
           onSelectionChanged: (s) => setState(() => _days = s.first),
@@ -43,17 +53,139 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       fontWeight: FontWeight.w800, color: scheme.onPrimaryContainer)),
               const SizedBox(width: 16),
               Expanded(
-                child: Text('overall completion over the last $_days days',
+                child: Text(l.overallCompletion(_days),
                     style: TextStyle(color: scheme.onPrimaryContainer)),
               ),
             ]),
           ),
         ),
         const SizedBox(height: 16),
+        if (items.isNotEmpty) ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.thisWeek,
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                WeekBars(data: week, maxCount: maxOf(week)),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.last12Weeks,
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                ActivityHeatmap(data: heat, maxCount: maxOf(heat)),
+              ]),
+            ),
+          ),
+          if (items.any((s) => s.habit.kind == HabitKind.duration)) ...[
+            const SizedBox(height: 10),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Study time (last 14 days)',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                      '${ref.watch(studyMinutesProvider).fold<int>(0, (a, e) => a + e.minutes)} minutes in total',
+                      style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 12),
+                  WeekBars(
+                    data: [
+                      for (final e in ref.watch(studyMinutesProvider))
+                        (day: e.day, count: e.minutes)
+                    ],
+                    maxCount: maxOf([
+                      for (final e in ref.watch(studyMinutesProvider))
+                        (day: e.day, count: e.minutes)
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+          ],
+          if (ref.watch(moodByDateProvider).isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _MoodStats(
+                mood: ref.watch(moodByDateProvider),
+                insight: ref.watch(moodInsightProvider)),
+          ],
+          if (ref.watch(minutesBySubjectProvider).isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(l.studyBySubject,
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  for (final e in ref.watch(minutesBySubjectProvider)) ...[
+                    Row(children: [
+                      Expanded(child: Text(e.category)),
+                      Text(l.minutesShort(e.minutes)),
+                    ]),
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        minHeight: 8,
+                        value: e.minutes /
+                            ref.watch(minutesBySubjectProvider).first.minutes,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ]),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.milestones,
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final m in ref.watch(milestonesProvider))
+                    Tooltip(
+                      message: m.description,
+                      child: Chip(
+                        avatar: Icon(
+                            m.earned
+                                ? Icons.emoji_events_rounded
+                                : Icons.lock_outline,
+                            size: 18,
+                            color: m.earned ? Colors.amber : scheme.outline),
+                        label: Text(m.title,
+                            style: TextStyle(
+                                color: m.earned ? null : scheme.outline)),
+                      ),
+                    ),
+                ]),
+                const SizedBox(height: 8),
+                Text(
+                    l.milestonesEarned(
+                        ref.watch(milestonesProvider).where((m) => m.earned).length,
+                        ref.watch(milestonesProvider).length),
+                    style: Theme.of(context).textTheme.bodySmall),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         if (items.isEmpty)
-          const Padding(
-              padding: EdgeInsets.all(32),
-              child: Center(child: Text('Add a habit to see stats.'))),
+          Padding(
+              padding: const EdgeInsets.all(32),
+              child: Center(child: Text(l.addHabitForStats))),
         for (final s in items) ...[
           Card(
             child: Padding(
@@ -77,9 +209,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 const SizedBox(height: 10),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   Text(s.rate(_days) == null
-                      ? 'No scheduled days yet'
-                      : '${(s.rate(_days)! * 100).round()}% completed'),
-                  Text('🔥 ${s.streak} now · ${s.longest} best'),
+                      ? l.noScheduledDays
+                      : l.percentCompleted((s.rate(_days)! * 100).round())),
+                  Text('🔥 ${s.streak} now · ${s.longest} best (${s.streakUnit}s)'),
                 ]),
               ]),
             ),
@@ -87,6 +219,73 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           const SizedBox(height: 10),
         ],
       ]),
+    );
+  }
+}
+
+
+class _MoodStats extends StatelessWidget {
+  const _MoodStats({required this.mood, required this.insight});
+  final Map<String, int> mood;
+  final MoodInsight? insight;
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final days = [
+      for (var i = 13; i >= 0; i--)
+        dateKey(DateTime(today.year, today.month, today.day - i))
+    ];
+    final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
+    final i = insight;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(l.moodLast14, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 70,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              for (final d in days)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Semantics(
+                      label: '$d: ${mood[d] ?? "-"}',
+                      child: Container(
+                        height: mood[d] == null ? 4 : 12.0 * mood[d]!,
+                        decoration: BoxDecoration(
+                          color: mood[d] == null
+                              ? scheme.surfaceContainerHighest
+                              : scheme.primary,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+          if (i != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              i.difference > 0.3
+                  ? 'You feel better on days you do most of your habits (${i.avgOnActiveDays.toStringAsFixed(1)} vs ${i.avgOnQuietDays.toStringAsFixed(1)}).'
+                  : i.difference < -0.3
+                      ? 'Your mood is lower on your most active days (${i.avgOnActiveDays.toStringAsFixed(1)} vs ${i.avgOnQuietDays.toStringAsFixed(1)}). Maybe ease off?'
+                      : 'No clear link between your habits and your mood yet.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ] else
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text('Log your mood on a few more days to see how it relates to your habits.',
+                  style: Theme.of(context).textTheme.bodySmall),
+            ),
+        ]),
+      ),
     );
   }
 }

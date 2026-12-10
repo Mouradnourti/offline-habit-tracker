@@ -60,6 +60,92 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, HabitRow> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('check'),
+  );
+  static const VerificationMeta _targetMeta = const VerificationMeta('target');
+  @override
+  late final GeneratedColumn<int> target = GeneratedColumn<int>(
+    'target',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _archivedAtMeta = const VerificationMeta(
+    'archivedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> archivedAt = GeneratedColumn<DateTime>(
+    'archived_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _afterHabitIdMeta = const VerificationMeta(
+    'afterHabitId',
+  );
+  @override
+  late final GeneratedColumn<String> afterHabitId = GeneratedColumn<String>(
+    'after_habit_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -109,6 +195,14 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, HabitRow> {
     description,
     frequency,
     color,
+    kind,
+    target,
+    unit,
+    category,
+    icon,
+    sortOrder,
+    archivedAt,
+    afterHabitId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -158,6 +252,57 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, HabitRow> {
       context.handle(
         _colorMeta,
         color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('target')) {
+      context.handle(
+        _targetMeta,
+        target.isAcceptableOrUnknown(data['target']!, _targetMeta),
+      );
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('archived_at')) {
+      context.handle(
+        _archivedAtMeta,
+        archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
+      );
+    }
+    if (data.containsKey('after_habit_id')) {
+      context.handle(
+        _afterHabitIdMeta,
+        afterHabitId.isAcceptableOrUnknown(
+          data['after_habit_id']!,
+          _afterHabitIdMeta,
+        ),
       );
     }
     if (data.containsKey('created_at')) {
@@ -211,6 +356,38 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, HabitRow> {
         DriftSqlType.int,
         data['${effectivePrefix}color'],
       )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      target: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      archivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}archived_at'],
+      ),
+      afterHabitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}after_habit_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -247,6 +424,14 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
   final String description;
   final String frequency;
   final int color;
+  final String kind;
+  final int target;
+  final String unit;
+  final String category;
+  final String icon;
+  final int sortOrder;
+  final DateTime? archivedAt;
+  final String? afterHabitId;
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
@@ -257,6 +442,14 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     required this.description,
     required this.frequency,
     required this.color,
+    required this.kind,
+    required this.target,
+    required this.unit,
+    required this.category,
+    required this.icon,
+    required this.sortOrder,
+    this.archivedAt,
+    this.afterHabitId,
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
@@ -270,6 +463,18 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     map['description'] = Variable<String>(description);
     map['frequency'] = Variable<String>(frequency);
     map['color'] = Variable<int>(color);
+    map['kind'] = Variable<String>(kind);
+    map['target'] = Variable<int>(target);
+    map['unit'] = Variable<String>(unit);
+    map['category'] = Variable<String>(category);
+    map['icon'] = Variable<String>(icon);
+    map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || archivedAt != null) {
+      map['archived_at'] = Variable<DateTime>(archivedAt);
+    }
+    if (!nullToAbsent || afterHabitId != null) {
+      map['after_habit_id'] = Variable<String>(afterHabitId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
@@ -290,6 +495,18 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
       description: Value(description),
       frequency: Value(frequency),
       color: Value(color),
+      kind: Value(kind),
+      target: Value(target),
+      unit: Value(unit),
+      category: Value(category),
+      icon: Value(icon),
+      sortOrder: Value(sortOrder),
+      archivedAt: archivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAt),
+      afterHabitId: afterHabitId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(afterHabitId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
@@ -310,6 +527,14 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
       description: serializer.fromJson<String>(json['description']),
       frequency: serializer.fromJson<String>(json['frequency']),
       color: serializer.fromJson<int>(json['color']),
+      kind: serializer.fromJson<String>(json['kind']),
+      target: serializer.fromJson<int>(json['target']),
+      unit: serializer.fromJson<String>(json['unit']),
+      category: serializer.fromJson<String>(json['category']),
+      icon: serializer.fromJson<String>(json['icon']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      archivedAt: serializer.fromJson<DateTime?>(json['archivedAt']),
+      afterHabitId: serializer.fromJson<String?>(json['afterHabitId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
@@ -327,6 +552,14 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
       'description': serializer.toJson<String>(description),
       'frequency': serializer.toJson<String>(frequency),
       'color': serializer.toJson<int>(color),
+      'kind': serializer.toJson<String>(kind),
+      'target': serializer.toJson<int>(target),
+      'unit': serializer.toJson<String>(unit),
+      'category': serializer.toJson<String>(category),
+      'icon': serializer.toJson<String>(icon),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'archivedAt': serializer.toJson<DateTime?>(archivedAt),
+      'afterHabitId': serializer.toJson<String?>(afterHabitId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
@@ -342,6 +575,14 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     String? description,
     String? frequency,
     int? color,
+    String? kind,
+    int? target,
+    String? unit,
+    String? category,
+    String? icon,
+    int? sortOrder,
+    Value<DateTime?> archivedAt = const Value.absent(),
+    Value<String?> afterHabitId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
@@ -352,6 +593,14 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     description: description ?? this.description,
     frequency: frequency ?? this.frequency,
     color: color ?? this.color,
+    kind: kind ?? this.kind,
+    target: target ?? this.target,
+    unit: unit ?? this.unit,
+    category: category ?? this.category,
+    icon: icon ?? this.icon,
+    sortOrder: sortOrder ?? this.sortOrder,
+    archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    afterHabitId: afterHabitId.present ? afterHabitId.value : this.afterHabitId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
@@ -366,6 +615,18 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
           : this.description,
       frequency: data.frequency.present ? data.frequency.value : this.frequency,
       color: data.color.present ? data.color.value : this.color,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      target: data.target.present ? data.target.value : this.target,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      category: data.category.present ? data.category.value : this.category,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      archivedAt: data.archivedAt.present
+          ? data.archivedAt.value
+          : this.archivedAt,
+      afterHabitId: data.afterHabitId.present
+          ? data.afterHabitId.value
+          : this.afterHabitId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
@@ -383,6 +644,14 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
           ..write('description: $description, ')
           ..write('frequency: $frequency, ')
           ..write('color: $color, ')
+          ..write('kind: $kind, ')
+          ..write('target: $target, ')
+          ..write('unit: $unit, ')
+          ..write('category: $category, ')
+          ..write('icon: $icon, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('afterHabitId: $afterHabitId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -398,6 +667,14 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
     description,
     frequency,
     color,
+    kind,
+    target,
+    unit,
+    category,
+    icon,
+    sortOrder,
+    archivedAt,
+    afterHabitId,
     createdAt,
     updatedAt,
     deletedAt,
@@ -412,6 +689,14 @@ class HabitRow extends DataClass implements Insertable<HabitRow> {
           other.description == this.description &&
           other.frequency == this.frequency &&
           other.color == this.color &&
+          other.kind == this.kind &&
+          other.target == this.target &&
+          other.unit == this.unit &&
+          other.category == this.category &&
+          other.icon == this.icon &&
+          other.sortOrder == this.sortOrder &&
+          other.archivedAt == this.archivedAt &&
+          other.afterHabitId == this.afterHabitId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
@@ -424,6 +709,14 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
   final Value<String> description;
   final Value<String> frequency;
   final Value<int> color;
+  final Value<String> kind;
+  final Value<int> target;
+  final Value<String> unit;
+  final Value<String> category;
+  final Value<String> icon;
+  final Value<int> sortOrder;
+  final Value<DateTime?> archivedAt;
+  final Value<String?> afterHabitId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -435,6 +728,14 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     this.description = const Value.absent(),
     this.frequency = const Value.absent(),
     this.color = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.target = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.category = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    this.afterHabitId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
@@ -447,6 +748,14 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     this.description = const Value.absent(),
     this.frequency = const Value.absent(),
     this.color = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.target = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.category = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    this.afterHabitId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
@@ -463,6 +772,14 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     Expression<String>? description,
     Expression<String>? frequency,
     Expression<int>? color,
+    Expression<String>? kind,
+    Expression<int>? target,
+    Expression<String>? unit,
+    Expression<String>? category,
+    Expression<String>? icon,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? archivedAt,
+    Expression<String>? afterHabitId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
@@ -475,6 +792,14 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
       if (description != null) 'description': description,
       if (frequency != null) 'frequency': frequency,
       if (color != null) 'color': color,
+      if (kind != null) 'kind': kind,
+      if (target != null) 'target': target,
+      if (unit != null) 'unit': unit,
+      if (category != null) 'category': category,
+      if (icon != null) 'icon': icon,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (archivedAt != null) 'archived_at': archivedAt,
+      if (afterHabitId != null) 'after_habit_id': afterHabitId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
@@ -489,6 +814,14 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     Value<String>? description,
     Value<String>? frequency,
     Value<int>? color,
+    Value<String>? kind,
+    Value<int>? target,
+    Value<String>? unit,
+    Value<String>? category,
+    Value<String>? icon,
+    Value<int>? sortOrder,
+    Value<DateTime?>? archivedAt,
+    Value<String?>? afterHabitId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
@@ -501,6 +834,14 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
       description: description ?? this.description,
       frequency: frequency ?? this.frequency,
       color: color ?? this.color,
+      kind: kind ?? this.kind,
+      target: target ?? this.target,
+      unit: unit ?? this.unit,
+      category: category ?? this.category,
+      icon: icon ?? this.icon,
+      sortOrder: sortOrder ?? this.sortOrder,
+      archivedAt: archivedAt ?? this.archivedAt,
+      afterHabitId: afterHabitId ?? this.afterHabitId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
@@ -526,6 +867,30 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
     }
     if (color.present) {
       map['color'] = Variable<int>(color.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (target.present) {
+      map['target'] = Variable<int>(target.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (archivedAt.present) {
+      map['archived_at'] = Variable<DateTime>(archivedAt.value);
+    }
+    if (afterHabitId.present) {
+      map['after_habit_id'] = Variable<String>(afterHabitId.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -555,6 +920,14 @@ class HabitsCompanion extends UpdateCompanion<HabitRow> {
           ..write('description: $description, ')
           ..write('frequency: $frequency, ')
           ..write('color: $color, ')
+          ..write('kind: $kind, ')
+          ..write('target: $target, ')
+          ..write('unit: $unit, ')
+          ..write('category: $category, ')
+          ..write('icon: $icon, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('afterHabitId: $afterHabitId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
@@ -628,6 +1001,31 @@ class $HabitLogsTable extends HabitLogs
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<int> value = GeneratedColumn<int>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _skippedMeta = const VerificationMeta(
+    'skipped',
+  );
+  @override
+  late final GeneratedColumn<bool> skipped = GeneratedColumn<bool>(
+    'skipped',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("skipped" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -666,6 +1064,8 @@ class $HabitLogsTable extends HabitLogs
     date,
     completed,
     note,
+    value,
+    skipped,
     updatedAt,
     deletedAt,
     syncStatus,
@@ -715,6 +1115,18 @@ class $HabitLogsTable extends HabitLogs
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    }
+    if (data.containsKey('skipped')) {
+      context.handle(
+        _skippedMeta,
+        skipped.isAcceptableOrUnknown(data['skipped']!, _skippedMeta),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -758,6 +1170,14 @@ class $HabitLogsTable extends HabitLogs
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}value'],
+      )!,
+      skipped: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}skipped'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -790,6 +1210,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
   final String date;
   final bool completed;
   final String note;
+  final int value;
+  final bool skipped;
   final DateTime updatedAt;
   final DateTime? deletedAt;
   final SyncStatus syncStatus;
@@ -799,6 +1221,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
     required this.date,
     required this.completed,
     required this.note,
+    required this.value,
+    required this.skipped,
     required this.updatedAt,
     this.deletedAt,
     required this.syncStatus,
@@ -811,6 +1235,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
     map['date'] = Variable<String>(date);
     map['completed'] = Variable<bool>(completed);
     map['note'] = Variable<String>(note);
+    map['value'] = Variable<int>(value);
+    map['skipped'] = Variable<bool>(skipped);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
@@ -830,6 +1256,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
       date: Value(date),
       completed: Value(completed),
       note: Value(note),
+      value: Value(value),
+      skipped: Value(skipped),
       updatedAt: Value(updatedAt),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
@@ -849,6 +1277,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
       date: serializer.fromJson<String>(json['date']),
       completed: serializer.fromJson<bool>(json['completed']),
       note: serializer.fromJson<String>(json['note']),
+      value: serializer.fromJson<int>(json['value']),
+      skipped: serializer.fromJson<bool>(json['skipped']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       syncStatus: $HabitLogsTable.$convertersyncStatus.fromJson(
@@ -865,6 +1295,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
       'date': serializer.toJson<String>(date),
       'completed': serializer.toJson<bool>(completed),
       'note': serializer.toJson<String>(note),
+      'value': serializer.toJson<int>(value),
+      'skipped': serializer.toJson<bool>(skipped),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'syncStatus': serializer.toJson<int>(
@@ -879,6 +1311,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
     String? date,
     bool? completed,
     String? note,
+    int? value,
+    bool? skipped,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
     SyncStatus? syncStatus,
@@ -888,6 +1322,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
     date: date ?? this.date,
     completed: completed ?? this.completed,
     note: note ?? this.note,
+    value: value ?? this.value,
+    skipped: skipped ?? this.skipped,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     syncStatus: syncStatus ?? this.syncStatus,
@@ -899,6 +1335,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
       date: data.date.present ? data.date.value : this.date,
       completed: data.completed.present ? data.completed.value : this.completed,
       note: data.note.present ? data.note.value : this.note,
+      value: data.value.present ? data.value.value : this.value,
+      skipped: data.skipped.present ? data.skipped.value : this.skipped,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       syncStatus: data.syncStatus.present
@@ -915,6 +1353,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
           ..write('date: $date, ')
           ..write('completed: $completed, ')
           ..write('note: $note, ')
+          ..write('value: $value, ')
+          ..write('skipped: $skipped, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('syncStatus: $syncStatus')
@@ -929,6 +1369,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
     date,
     completed,
     note,
+    value,
+    skipped,
     updatedAt,
     deletedAt,
     syncStatus,
@@ -942,6 +1384,8 @@ class HabitLogRow extends DataClass implements Insertable<HabitLogRow> {
           other.date == this.date &&
           other.completed == this.completed &&
           other.note == this.note &&
+          other.value == this.value &&
+          other.skipped == this.skipped &&
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
           other.syncStatus == this.syncStatus);
@@ -953,6 +1397,8 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLogRow> {
   final Value<String> date;
   final Value<bool> completed;
   final Value<String> note;
+  final Value<int> value;
+  final Value<bool> skipped;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
   final Value<SyncStatus> syncStatus;
@@ -963,6 +1409,8 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLogRow> {
     this.date = const Value.absent(),
     this.completed = const Value.absent(),
     this.note = const Value.absent(),
+    this.value = const Value.absent(),
+    this.skipped = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.syncStatus = const Value.absent(),
@@ -974,6 +1422,8 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLogRow> {
     required String date,
     this.completed = const Value.absent(),
     this.note = const Value.absent(),
+    this.value = const Value.absent(),
+    this.skipped = const Value.absent(),
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
     required SyncStatus syncStatus,
@@ -989,6 +1439,8 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLogRow> {
     Expression<String>? date,
     Expression<bool>? completed,
     Expression<String>? note,
+    Expression<int>? value,
+    Expression<bool>? skipped,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
     Expression<int>? syncStatus,
@@ -1000,6 +1452,8 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLogRow> {
       if (date != null) 'date': date,
       if (completed != null) 'completed': completed,
       if (note != null) 'note': note,
+      if (value != null) 'value': value,
+      if (skipped != null) 'skipped': skipped,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (syncStatus != null) 'sync_status': syncStatus,
@@ -1013,6 +1467,8 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLogRow> {
     Value<String>? date,
     Value<bool>? completed,
     Value<String>? note,
+    Value<int>? value,
+    Value<bool>? skipped,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
     Value<SyncStatus>? syncStatus,
@@ -1024,6 +1480,8 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLogRow> {
       date: date ?? this.date,
       completed: completed ?? this.completed,
       note: note ?? this.note,
+      value: value ?? this.value,
+      skipped: skipped ?? this.skipped,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
       syncStatus: syncStatus ?? this.syncStatus,
@@ -1048,6 +1506,12 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLogRow> {
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<int>(value.value);
+    }
+    if (skipped.present) {
+      map['skipped'] = Variable<bool>(skipped.value);
     }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
@@ -1074,6 +1538,992 @@ class HabitLogsCompanion extends UpdateCompanion<HabitLogRow> {
           ..write('date: $date, ')
           ..write('completed: $completed, ')
           ..write('note: $note, ')
+          ..write('value: $value, ')
+          ..write('skipped: $skipped, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ConflictBackupsTable extends ConflictBackups
+    with TableInfo<$ConflictBackupsTable, ConflictBackupRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConflictBackupsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordIdMeta = const VerificationMeta(
+    'recordId',
+  );
+  @override
+  late final GeneratedColumn<String> recordId = GeneratedColumn<String>(
+    'record_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _localJsonMeta = const VerificationMeta(
+    'localJson',
+  );
+  @override
+  late final GeneratedColumn<String> localJson = GeneratedColumn<String>(
+    'local_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detectedAtMeta = const VerificationMeta(
+    'detectedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> detectedAt = GeneratedColumn<DateTime>(
+    'detected_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    key,
+    kind,
+    recordId,
+    localJson,
+    detectedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'conflict_backups';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ConflictBackupRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('record_id')) {
+      context.handle(
+        _recordIdMeta,
+        recordId.isAcceptableOrUnknown(data['record_id']!, _recordIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recordIdMeta);
+    }
+    if (data.containsKey('local_json')) {
+      context.handle(
+        _localJsonMeta,
+        localJson.isAcceptableOrUnknown(data['local_json']!, _localJsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_localJsonMeta);
+    }
+    if (data.containsKey('detected_at')) {
+      context.handle(
+        _detectedAtMeta,
+        detectedAt.isAcceptableOrUnknown(data['detected_at']!, _detectedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_detectedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  ConflictBackupRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ConflictBackupRow(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      recordId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}record_id'],
+      )!,
+      localJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_json'],
+      )!,
+      detectedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}detected_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ConflictBackupsTable createAlias(String alias) {
+    return $ConflictBackupsTable(attachedDatabase, alias);
+  }
+}
+
+class ConflictBackupRow extends DataClass
+    implements Insertable<ConflictBackupRow> {
+  /// Of the form 'habit:ID' or 'log:ID'.
+  final String key;
+  final String kind;
+  final String recordId;
+  final String localJson;
+  final DateTime detectedAt;
+  const ConflictBackupRow({
+    required this.key,
+    required this.kind,
+    required this.recordId,
+    required this.localJson,
+    required this.detectedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['kind'] = Variable<String>(kind);
+    map['record_id'] = Variable<String>(recordId);
+    map['local_json'] = Variable<String>(localJson);
+    map['detected_at'] = Variable<DateTime>(detectedAt);
+    return map;
+  }
+
+  ConflictBackupsCompanion toCompanion(bool nullToAbsent) {
+    return ConflictBackupsCompanion(
+      key: Value(key),
+      kind: Value(kind),
+      recordId: Value(recordId),
+      localJson: Value(localJson),
+      detectedAt: Value(detectedAt),
+    );
+  }
+
+  factory ConflictBackupRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ConflictBackupRow(
+      key: serializer.fromJson<String>(json['key']),
+      kind: serializer.fromJson<String>(json['kind']),
+      recordId: serializer.fromJson<String>(json['recordId']),
+      localJson: serializer.fromJson<String>(json['localJson']),
+      detectedAt: serializer.fromJson<DateTime>(json['detectedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'kind': serializer.toJson<String>(kind),
+      'recordId': serializer.toJson<String>(recordId),
+      'localJson': serializer.toJson<String>(localJson),
+      'detectedAt': serializer.toJson<DateTime>(detectedAt),
+    };
+  }
+
+  ConflictBackupRow copyWith({
+    String? key,
+    String? kind,
+    String? recordId,
+    String? localJson,
+    DateTime? detectedAt,
+  }) => ConflictBackupRow(
+    key: key ?? this.key,
+    kind: kind ?? this.kind,
+    recordId: recordId ?? this.recordId,
+    localJson: localJson ?? this.localJson,
+    detectedAt: detectedAt ?? this.detectedAt,
+  );
+  ConflictBackupRow copyWithCompanion(ConflictBackupsCompanion data) {
+    return ConflictBackupRow(
+      key: data.key.present ? data.key.value : this.key,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      recordId: data.recordId.present ? data.recordId.value : this.recordId,
+      localJson: data.localJson.present ? data.localJson.value : this.localJson,
+      detectedAt: data.detectedAt.present
+          ? data.detectedAt.value
+          : this.detectedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConflictBackupRow(')
+          ..write('key: $key, ')
+          ..write('kind: $kind, ')
+          ..write('recordId: $recordId, ')
+          ..write('localJson: $localJson, ')
+          ..write('detectedAt: $detectedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, kind, recordId, localJson, detectedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ConflictBackupRow &&
+          other.key == this.key &&
+          other.kind == this.kind &&
+          other.recordId == this.recordId &&
+          other.localJson == this.localJson &&
+          other.detectedAt == this.detectedAt);
+}
+
+class ConflictBackupsCompanion extends UpdateCompanion<ConflictBackupRow> {
+  final Value<String> key;
+  final Value<String> kind;
+  final Value<String> recordId;
+  final Value<String> localJson;
+  final Value<DateTime> detectedAt;
+  final Value<int> rowid;
+  const ConflictBackupsCompanion({
+    this.key = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.recordId = const Value.absent(),
+    this.localJson = const Value.absent(),
+    this.detectedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConflictBackupsCompanion.insert({
+    required String key,
+    required String kind,
+    required String recordId,
+    required String localJson,
+    required DateTime detectedAt,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       kind = Value(kind),
+       recordId = Value(recordId),
+       localJson = Value(localJson),
+       detectedAt = Value(detectedAt);
+  static Insertable<ConflictBackupRow> custom({
+    Expression<String>? key,
+    Expression<String>? kind,
+    Expression<String>? recordId,
+    Expression<String>? localJson,
+    Expression<DateTime>? detectedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (kind != null) 'kind': kind,
+      if (recordId != null) 'record_id': recordId,
+      if (localJson != null) 'local_json': localJson,
+      if (detectedAt != null) 'detected_at': detectedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConflictBackupsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? kind,
+    Value<String>? recordId,
+    Value<String>? localJson,
+    Value<DateTime>? detectedAt,
+    Value<int>? rowid,
+  }) {
+    return ConflictBackupsCompanion(
+      key: key ?? this.key,
+      kind: kind ?? this.kind,
+      recordId: recordId ?? this.recordId,
+      localJson: localJson ?? this.localJson,
+      detectedAt: detectedAt ?? this.detectedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (recordId.present) {
+      map['record_id'] = Variable<String>(recordId.value);
+    }
+    if (localJson.present) {
+      map['local_json'] = Variable<String>(localJson.value);
+    }
+    if (detectedAt.present) {
+      map['detected_at'] = Variable<DateTime>(detectedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConflictBackupsCompanion(')
+          ..write('key: $key, ')
+          ..write('kind: $kind, ')
+          ..write('recordId: $recordId, ')
+          ..write('localJson: $localJson, ')
+          ..write('detectedAt: $detectedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $GoalsTable extends Goals with TableInfo<$GoalsTable, GoalRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _habitIdMeta = const VerificationMeta(
+    'habitId',
+  );
+  @override
+  late final GeneratedColumn<String> habitId = GeneratedColumn<String>(
+    'habit_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES habits (id)',
+    ),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _targetValueMeta = const VerificationMeta(
+    'targetValue',
+  );
+  @override
+  late final GeneratedColumn<int> targetValue = GeneratedColumn<int>(
+    'target_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _deadlineMeta = const VerificationMeta(
+    'deadline',
+  );
+  @override
+  late final GeneratedColumn<String> deadline = GeneratedColumn<String>(
+    'deadline',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SyncStatus, int> syncStatus =
+      GeneratedColumn<int>(
+        'sync_status',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<SyncStatus>($GoalsTable.$convertersyncStatus);
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    habitId,
+    title,
+    unit,
+    targetValue,
+    deadline,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    syncStatus,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<GoalRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('habit_id')) {
+      context.handle(
+        _habitIdMeta,
+        habitId.isAcceptableOrUnknown(data['habit_id']!, _habitIdMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('target_value')) {
+      context.handle(
+        _targetValueMeta,
+        targetValue.isAcceptableOrUnknown(
+          data['target_value']!,
+          _targetValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deadline')) {
+      context.handle(
+        _deadlineMeta,
+        deadline.isAcceptableOrUnknown(data['deadline']!, _deadlineMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  GoalRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return GoalRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      habitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}habit_id'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      targetValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_value'],
+      )!,
+      deadline: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deadline'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      syncStatus: $GoalsTable.$convertersyncStatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}sync_status'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $GoalsTable createAlias(String alias) {
+    return $GoalsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<SyncStatus, int, int> $convertersyncStatus =
+      const EnumIndexConverter<SyncStatus>(SyncStatus.values);
+}
+
+class GoalRow extends DataClass implements Insertable<GoalRow> {
+  final String id;
+  final String? habitId;
+  final String title;
+  final String unit;
+  final int targetValue;
+  final String? deadline;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final SyncStatus syncStatus;
+  const GoalRow({
+    required this.id,
+    this.habitId,
+    required this.title,
+    required this.unit,
+    required this.targetValue,
+    this.deadline,
+    required this.createdAt,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.syncStatus,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || habitId != null) {
+      map['habit_id'] = Variable<String>(habitId);
+    }
+    map['title'] = Variable<String>(title);
+    map['unit'] = Variable<String>(unit);
+    map['target_value'] = Variable<int>(targetValue);
+    if (!nullToAbsent || deadline != null) {
+      map['deadline'] = Variable<String>(deadline);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    {
+      map['sync_status'] = Variable<int>(
+        $GoalsTable.$convertersyncStatus.toSql(syncStatus),
+      );
+    }
+    return map;
+  }
+
+  GoalsCompanion toCompanion(bool nullToAbsent) {
+    return GoalsCompanion(
+      id: Value(id),
+      habitId: habitId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(habitId),
+      title: Value(title),
+      unit: Value(unit),
+      targetValue: Value(targetValue),
+      deadline: deadline == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deadline),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      syncStatus: Value(syncStatus),
+    );
+  }
+
+  factory GoalRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return GoalRow(
+      id: serializer.fromJson<String>(json['id']),
+      habitId: serializer.fromJson<String?>(json['habitId']),
+      title: serializer.fromJson<String>(json['title']),
+      unit: serializer.fromJson<String>(json['unit']),
+      targetValue: serializer.fromJson<int>(json['targetValue']),
+      deadline: serializer.fromJson<String?>(json['deadline']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      syncStatus: $GoalsTable.$convertersyncStatus.fromJson(
+        serializer.fromJson<int>(json['syncStatus']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'habitId': serializer.toJson<String?>(habitId),
+      'title': serializer.toJson<String>(title),
+      'unit': serializer.toJson<String>(unit),
+      'targetValue': serializer.toJson<int>(targetValue),
+      'deadline': serializer.toJson<String?>(deadline),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'syncStatus': serializer.toJson<int>(
+        $GoalsTable.$convertersyncStatus.toJson(syncStatus),
+      ),
+    };
+  }
+
+  GoalRow copyWith({
+    String? id,
+    Value<String?> habitId = const Value.absent(),
+    String? title,
+    String? unit,
+    int? targetValue,
+    Value<String?> deadline = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    SyncStatus? syncStatus,
+  }) => GoalRow(
+    id: id ?? this.id,
+    habitId: habitId.present ? habitId.value : this.habitId,
+    title: title ?? this.title,
+    unit: unit ?? this.unit,
+    targetValue: targetValue ?? this.targetValue,
+    deadline: deadline.present ? deadline.value : this.deadline,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    syncStatus: syncStatus ?? this.syncStatus,
+  );
+  GoalRow copyWithCompanion(GoalsCompanion data) {
+    return GoalRow(
+      id: data.id.present ? data.id.value : this.id,
+      habitId: data.habitId.present ? data.habitId.value : this.habitId,
+      title: data.title.present ? data.title.value : this.title,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      targetValue: data.targetValue.present
+          ? data.targetValue.value
+          : this.targetValue,
+      deadline: data.deadline.present ? data.deadline.value : this.deadline,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GoalRow(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('title: $title, ')
+          ..write('unit: $unit, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('deadline: $deadline, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncStatus: $syncStatus')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    habitId,
+    title,
+    unit,
+    targetValue,
+    deadline,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    syncStatus,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is GoalRow &&
+          other.id == this.id &&
+          other.habitId == this.habitId &&
+          other.title == this.title &&
+          other.unit == this.unit &&
+          other.targetValue == this.targetValue &&
+          other.deadline == this.deadline &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.syncStatus == this.syncStatus);
+}
+
+class GoalsCompanion extends UpdateCompanion<GoalRow> {
+  final Value<String> id;
+  final Value<String?> habitId;
+  final Value<String> title;
+  final Value<String> unit;
+  final Value<int> targetValue;
+  final Value<String?> deadline;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<SyncStatus> syncStatus;
+  final Value<int> rowid;
+  const GoalsCompanion({
+    this.id = const Value.absent(),
+    this.habitId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.targetValue = const Value.absent(),
+    this.deadline = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GoalsCompanion.insert({
+    required String id,
+    this.habitId = const Value.absent(),
+    required String title,
+    this.unit = const Value.absent(),
+    this.targetValue = const Value.absent(),
+    this.deadline = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    required SyncStatus syncStatus,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt),
+       syncStatus = Value(syncStatus);
+  static Insertable<GoalRow> custom({
+    Expression<String>? id,
+    Expression<String>? habitId,
+    Expression<String>? title,
+    Expression<String>? unit,
+    Expression<int>? targetValue,
+    Expression<String>? deadline,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<int>? syncStatus,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (habitId != null) 'habit_id': habitId,
+      if (title != null) 'title': title,
+      if (unit != null) 'unit': unit,
+      if (targetValue != null) 'target_value': targetValue,
+      if (deadline != null) 'deadline': deadline,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GoalsCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? habitId,
+    Value<String>? title,
+    Value<String>? unit,
+    Value<int>? targetValue,
+    Value<String?>? deadline,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<SyncStatus>? syncStatus,
+    Value<int>? rowid,
+  }) {
+    return GoalsCompanion(
+      id: id ?? this.id,
+      habitId: habitId ?? this.habitId,
+      title: title ?? this.title,
+      unit: unit ?? this.unit,
+      targetValue: targetValue ?? this.targetValue,
+      deadline: deadline ?? this.deadline,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      syncStatus: syncStatus ?? this.syncStatus,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (habitId.present) {
+      map['habit_id'] = Variable<String>(habitId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (targetValue.present) {
+      map['target_value'] = Variable<int>(targetValue.value);
+    }
+    if (deadline.present) {
+      map['deadline'] = Variable<String>(deadline.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<int>(
+        $GoalsTable.$convertersyncStatus.toSql(syncStatus.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GoalsCompanion(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('title: $title, ')
+          ..write('unit: $unit, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('deadline: $deadline, ')
+          ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('syncStatus: $syncStatus, ')
@@ -1088,11 +2538,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $HabitsTable habits = $HabitsTable(this);
   late final $HabitLogsTable habitLogs = $HabitLogsTable(this);
+  late final $ConflictBackupsTable conflictBackups = $ConflictBackupsTable(
+    this,
+  );
+  late final $GoalsTable goals = $GoalsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [habits, habitLogs];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    habits,
+    habitLogs,
+    conflictBackups,
+    goals,
+  ];
   @override
   DriftDatabaseOptions get options =>
       const DriftDatabaseOptions(storeDateTimeAsText: true);
@@ -1104,6 +2563,14 @@ typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
   Value<String> description,
   Value<String> frequency,
   Value<int> color,
+  Value<String> kind,
+  Value<int> target,
+  Value<String> unit,
+  Value<String> category,
+  Value<String> icon,
+  Value<int> sortOrder,
+  Value<DateTime?> archivedAt,
+  Value<String?> afterHabitId,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
@@ -1116,6 +2583,14 @@ typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<String> description,
   Value<String> frequency,
   Value<int> color,
+  Value<String> kind,
+  Value<int> target,
+  Value<String> unit,
+  Value<String> category,
+  Value<String> icon,
+  Value<int> sortOrder,
+  Value<DateTime?> archivedAt,
+  Value<String?> afterHabitId,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
@@ -1140,6 +2615,25 @@ final class $$HabitsTableReferences
     ).filter((f) => f.habitId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_habitLogsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$GoalsTable, List<GoalRow>> _goalsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.goals,
+    aliasName: 'habits__id__goals__habit_id',
+  );
+
+  $$GoalsTableProcessedTableManager get goalsRefs {
+    final manager = $$GoalsTableTableManager(
+      $_db,
+      $_db.goals,
+    ).filter((f) => f.habitId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_goalsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -1177,6 +2671,46 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<int> get color => $composableBuilder(
     column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get afterHabitId => $composableBuilder(
+    column: $table.afterHabitId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1225,6 +2759,31 @@ class $$HabitsTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> goalsRefs(
+    Expression<bool> Function($$GoalsTableFilterComposer f) f,
+  ) {
+    final $$GoalsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.goals,
+      getReferencedColumn: (t) => t.habitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalsTableFilterComposer(
+            $db: $db,
+            $table: $db.goals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$HabitsTableOrderingComposer
@@ -1258,6 +2817,46 @@ class $$HabitsTableOrderingComposer
 
   ColumnOrderings<int> get color => $composableBuilder(
     column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get afterHabitId => $composableBuilder(
+    column: $table.afterHabitId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -1308,6 +2907,34 @@ class $$HabitsTableAnnotationComposer
   GeneratedColumn<int> get color =>
       $composableBuilder(column: $table.color, builder: (column) => column);
 
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get target =>
+      $composableBuilder(column: $table.target, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get afterHabitId => $composableBuilder(
+    column: $table.afterHabitId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -1347,6 +2974,31 @@ class $$HabitsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> goalsRefs<T extends Object>(
+    Expression<T> Function($$GoalsTableAnnotationComposer a) f,
+  ) {
+    final $$GoalsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.goals,
+      getReferencedColumn: (t) => t.habitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.goals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$HabitsTableTableManager
@@ -1362,7 +3014,7 @@ class $$HabitsTableTableManager
           $$HabitsTableUpdateCompanionBuilder,
           (HabitRow, $$HabitsTableReferences),
           HabitRow,
-          PrefetchHooks Function({bool habitLogsRefs})
+          PrefetchHooks Function({bool habitLogsRefs, bool goalsRefs})
         > {
   $$HabitsTableTableManager(_$AppDatabase db, $HabitsTable table)
     : super(
@@ -1382,6 +3034,14 @@ class $$HabitsTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<String> frequency = const Value.absent(),
                 Value<int> color = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> target = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
+                Value<String?> afterHabitId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -1393,6 +3053,14 @@ class $$HabitsTableTableManager
                 description: description,
                 frequency: frequency,
                 color: color,
+                kind: kind,
+                target: target,
+                unit: unit,
+                category: category,
+                icon: icon,
+                sortOrder: sortOrder,
+                archivedAt: archivedAt,
+                afterHabitId: afterHabitId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -1406,6 +3074,14 @@ class $$HabitsTableTableManager
                 Value<String> description = const Value.absent(),
                 Value<String> frequency = const Value.absent(),
                 Value<int> color = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> target = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime?> archivedAt = const Value.absent(),
+                Value<String?> afterHabitId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
@@ -1417,6 +3093,14 @@ class $$HabitsTableTableManager
                 description: description,
                 frequency: frequency,
                 color: color,
+                kind: kind,
+                target: target,
+                unit: unit,
+                category: category,
+                icon: icon,
+                sortOrder: sortOrder,
+                archivedAt: archivedAt,
+                afterHabitId: afterHabitId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
@@ -1431,10 +3115,13 @@ class $$HabitsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({habitLogsRefs = false}) {
+          prefetchHooksCallback: ({habitLogsRefs = false, goalsRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (habitLogsRefs) db.habitLogs],
+              explicitlyWatchedTables: [
+                if (habitLogsRefs) db.habitLogs,
+                if (goalsRefs) db.goals,
+              ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
@@ -1450,6 +3137,23 @@ class $$HabitsTableTableManager
                           ._habitLogsRefsTable(db),
                       managerFromTypedResult: (p0) =>
                           $$HabitsTableReferences(db, table, p0).habitLogsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'habit_id',
+                      typedResults: items,
+                    ),
+                  if (goalsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      HabitRow,
+                      $HabitsTable,
+                      GoalRow,
+                      $GoalsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$HabitsTableReferences._goalsRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$HabitsTableReferences(db, table, p0).goalsRefs,
                       currentColumn: 'id',
                       referencedColumn: 'habit_id',
                       typedResults: items,
@@ -1474,7 +3178,7 @@ typedef $$HabitsTableProcessedTableManager =
       $$HabitsTableUpdateCompanionBuilder,
       (HabitRow, $$HabitsTableReferences),
       HabitRow,
-      PrefetchHooks Function({bool habitLogsRefs})
+      PrefetchHooks Function({bool habitLogsRefs, bool goalsRefs})
     >;
 typedef $$HabitLogsTableCreateCompanionBuilder = HabitLogsCompanion Function({
   required String id,
@@ -1482,6 +3186,8 @@ typedef $$HabitLogsTableCreateCompanionBuilder = HabitLogsCompanion Function({
   required String date,
   Value<bool> completed,
   Value<String> note,
+  Value<int> value,
+  Value<bool> skipped,
   required DateTime updatedAt,
   Value<DateTime?> deletedAt,
   required SyncStatus syncStatus,
@@ -1493,6 +3199,8 @@ typedef $$HabitLogsTableUpdateCompanionBuilder = HabitLogsCompanion Function({
   Value<String> date,
   Value<bool> completed,
   Value<String> note,
+  Value<int> value,
+  Value<bool> skipped,
   Value<DateTime> updatedAt,
   Value<DateTime?> deletedAt,
   Value<SyncStatus> syncStatus,
@@ -1547,6 +3255,16 @@ class $$HabitLogsTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get skipped => $composableBuilder(
+    column: $table.skipped,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -1619,6 +3337,16 @@ class $$HabitLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get skipped => $composableBuilder(
+    column: $table.skipped,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -1678,6 +3406,12 @@ class $$HabitLogsTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<int> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<bool> get skipped =>
+      $composableBuilder(column: $table.skipped, builder: (column) => column);
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -1748,6 +3482,8 @@ class $$HabitLogsTableTableManager
                 Value<String> date = const Value.absent(),
                 Value<bool> completed = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<int> value = const Value.absent(),
+                Value<bool> skipped = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<SyncStatus> syncStatus = const Value.absent(),
@@ -1758,6 +3494,8 @@ class $$HabitLogsTableTableManager
                 date: date,
                 completed: completed,
                 note: note,
+                value: value,
+                skipped: skipped,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 syncStatus: syncStatus,
@@ -1770,6 +3508,8 @@ class $$HabitLogsTableTableManager
                 required String date,
                 Value<bool> completed = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<int> value = const Value.absent(),
+                Value<bool> skipped = const Value.absent(),
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
                 required SyncStatus syncStatus,
@@ -1780,6 +3520,8 @@ class $$HabitLogsTableTableManager
                 date: date,
                 completed: completed,
                 note: note,
+                value: value,
+                skipped: skipped,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
                 syncStatus: syncStatus,
@@ -1850,6 +3592,637 @@ typedef $$HabitLogsTableProcessedTableManager =
       HabitLogRow,
       PrefetchHooks Function({bool habitId})
     >;
+typedef $$ConflictBackupsTableCreateCompanionBuilder =
+    ConflictBackupsCompanion Function({
+      required String key,
+      required String kind,
+      required String recordId,
+      required String localJson,
+      required DateTime detectedAt,
+      Value<int> rowid,
+    });
+typedef $$ConflictBackupsTableUpdateCompanionBuilder =
+    ConflictBackupsCompanion Function({
+      Value<String> key,
+      Value<String> kind,
+      Value<String> recordId,
+      Value<String> localJson,
+      Value<DateTime> detectedAt,
+      Value<int> rowid,
+    });
+
+class $$ConflictBackupsTableFilterComposer
+    extends Composer<_$AppDatabase, $ConflictBackupsTable> {
+  $$ConflictBackupsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localJson => $composableBuilder(
+    column: $table.localJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get detectedAt => $composableBuilder(
+    column: $table.detectedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ConflictBackupsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ConflictBackupsTable> {
+  $$ConflictBackupsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recordId => $composableBuilder(
+    column: $table.recordId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localJson => $composableBuilder(
+    column: $table.localJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get detectedAt => $composableBuilder(
+    column: $table.detectedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ConflictBackupsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ConflictBackupsTable> {
+  $$ConflictBackupsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get recordId =>
+      $composableBuilder(column: $table.recordId, builder: (column) => column);
+
+  GeneratedColumn<String> get localJson =>
+      $composableBuilder(column: $table.localJson, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get detectedAt => $composableBuilder(
+    column: $table.detectedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$ConflictBackupsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ConflictBackupsTable,
+          ConflictBackupRow,
+          $$ConflictBackupsTableFilterComposer,
+          $$ConflictBackupsTableOrderingComposer,
+          $$ConflictBackupsTableAnnotationComposer,
+          $$ConflictBackupsTableCreateCompanionBuilder,
+          $$ConflictBackupsTableUpdateCompanionBuilder,
+          (
+            ConflictBackupRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ConflictBackupsTable,
+              ConflictBackupRow
+            >,
+          ),
+          ConflictBackupRow,
+          PrefetchHooks Function()
+        > {
+  $$ConflictBackupsTableTableManager(
+    _$AppDatabase db,
+    $ConflictBackupsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConflictBackupsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ConflictBackupsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ConflictBackupsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> recordId = const Value.absent(),
+                Value<String> localJson = const Value.absent(),
+                Value<DateTime> detectedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ConflictBackupsCompanion(
+                key: key,
+                kind: kind,
+                recordId: recordId,
+                localJson: localJson,
+                detectedAt: detectedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String kind,
+                required String recordId,
+                required String localJson,
+                required DateTime detectedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ConflictBackupsCompanion.insert(
+                key: key,
+                kind: kind,
+                recordId: recordId,
+                localJson: localJson,
+                detectedAt: detectedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ConflictBackupsTable, ConflictBackupRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ConflictBackupsTable,
+                    ConflictBackupRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ConflictBackupsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ConflictBackupsTable,
+      ConflictBackupRow,
+      $$ConflictBackupsTableFilterComposer,
+      $$ConflictBackupsTableOrderingComposer,
+      $$ConflictBackupsTableAnnotationComposer,
+      $$ConflictBackupsTableCreateCompanionBuilder,
+      $$ConflictBackupsTableUpdateCompanionBuilder,
+      (
+        ConflictBackupRow,
+        BaseReferences<_$AppDatabase, $ConflictBackupsTable, ConflictBackupRow>,
+      ),
+      ConflictBackupRow,
+      PrefetchHooks Function()
+    >;
+typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
+  required String id,
+  Value<String?> habitId,
+  required String title,
+  Value<String> unit,
+  Value<int> targetValue,
+  Value<String?> deadline,
+  required DateTime createdAt,
+  required DateTime updatedAt,
+  Value<DateTime?> deletedAt,
+  required SyncStatus syncStatus,
+  Value<int> rowid,
+});
+typedef $$GoalsTableUpdateCompanionBuilder = GoalsCompanion Function({
+  Value<String> id,
+  Value<String?> habitId,
+  Value<String> title,
+  Value<String> unit,
+  Value<int> targetValue,
+  Value<String?> deadline,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<DateTime?> deletedAt,
+  Value<SyncStatus> syncStatus,
+  Value<int> rowid,
+});
+
+final class $$GoalsTableReferences
+    extends BaseReferences<_$AppDatabase, $GoalsTable, GoalRow> {
+  $$GoalsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $HabitsTable _habitIdTable(_$AppDatabase db) =>
+      db.habits.createAlias('goals__habit_id__habits__id');
+
+  $$HabitsTableProcessedTableManager? get habitId {
+    final $_column = $_itemColumn<String>('habit_id');
+    if ($_column == null) return null;
+    final manager = $$HabitsTableTableManager(
+      $_db,
+      $_db.habits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_habitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GoalsTableFilterComposer extends Composer<_$AppDatabase, $GoalsTable> {
+  $$GoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetValue => $composableBuilder(
+    column: $table.targetValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deadline => $composableBuilder(
+    column: $table.deadline,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SyncStatus, SyncStatus, int> get syncStatus =>
+      $composableBuilder(
+        column: $table.syncStatus,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$HabitsTableFilterComposer get habitId {
+    final $$HabitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.habitId,
+      referencedTable: $db.habits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitsTableFilterComposer(
+            $db: $db,
+            $table: $db.habits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GoalsTableOrderingComposer
+    extends Composer<_$AppDatabase, $GoalsTable> {
+  $$GoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetValue => $composableBuilder(
+    column: $table.targetValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deadline => $composableBuilder(
+    column: $table.deadline,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$HabitsTableOrderingComposer get habitId {
+    final $$HabitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.habitId,
+      referencedTable: $db.habits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.habits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GoalsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $GoalsTable> {
+  $$GoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<int> get targetValue => $composableBuilder(
+    column: $table.targetValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get deadline =>
+      $composableBuilder(column: $table.deadline, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SyncStatus, int> get syncStatus =>
+      $composableBuilder(
+        column: $table.syncStatus,
+        builder: (column) => column,
+      );
+
+  $$HabitsTableAnnotationComposer get habitId {
+    final $$HabitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.habitId,
+      referencedTable: $db.habits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.habits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GoalsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $GoalsTable,
+          GoalRow,
+          $$GoalsTableFilterComposer,
+          $$GoalsTableOrderingComposer,
+          $$GoalsTableAnnotationComposer,
+          $$GoalsTableCreateCompanionBuilder,
+          $$GoalsTableUpdateCompanionBuilder,
+          (GoalRow, $$GoalsTableReferences),
+          GoalRow,
+          PrefetchHooks Function({bool habitId})
+        > {
+  $$GoalsTableTableManager(_$AppDatabase db, $GoalsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> habitId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<int> targetValue = const Value.absent(),
+                Value<String?> deadline = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<SyncStatus> syncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GoalsCompanion(
+                id: id,
+                habitId: habitId,
+                title: title,
+                unit: unit,
+                targetValue: targetValue,
+                deadline: deadline,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> habitId = const Value.absent(),
+                required String title,
+                Value<String> unit = const Value.absent(),
+                Value<int> targetValue = const Value.absent(),
+                Value<String?> deadline = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required SyncStatus syncStatus,
+                Value<int> rowid = const Value.absent(),
+              }) => GoalsCompanion.insert(
+                id: id,
+                habitId: habitId,
+                title: title,
+                unit: unit,
+                targetValue: targetValue,
+                deadline: deadline,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GoalsTable, GoalRow>(table),
+                  $$GoalsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({habitId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (habitId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.habitId,
+                        referencedTable: $$GoalsTableReferences._habitIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$GoalsTableReferences
+                            ._habitIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $GoalsTable,
+      GoalRow,
+      $$GoalsTableFilterComposer,
+      $$GoalsTableOrderingComposer,
+      $$GoalsTableAnnotationComposer,
+      $$GoalsTableCreateCompanionBuilder,
+      $$GoalsTableUpdateCompanionBuilder,
+      (GoalRow, $$GoalsTableReferences),
+      GoalRow,
+      PrefetchHooks Function({bool habitId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1858,4 +4231,8 @@ class $AppDatabaseManager {
       $$HabitsTableTableManager(_db, _db.habits);
   $$HabitLogsTableTableManager get habitLogs =>
       $$HabitLogsTableTableManager(_db, _db.habitLogs);
+  $$ConflictBackupsTableTableManager get conflictBackups =>
+      $$ConflictBackupsTableTableManager(_db, _db.conflictBackups);
+  $$GoalsTableTableManager get goals =>
+      $$GoalsTableTableManager(_db, _db.goals);
 }

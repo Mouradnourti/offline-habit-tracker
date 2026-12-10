@@ -10,9 +10,20 @@ class SessionStore {
   final FlutterSecureStorage _storage;
   static const _key = 'jwt';
 
+  static const _refreshKey = 'jwt_refresh';
+
   Future<String?> readToken() => _storage.read(key: _key);
+  Future<String?> readRefreshToken() => _storage.read(key: _refreshKey);
   Future<void> saveToken(String t) => _storage.write(key: _key, value: t);
-  Future<void> clear() => _storage.delete(key: _key);
+  Future<void> saveTokens(String access, String? refresh) async {
+    await _storage.write(key: _key, value: access);
+    if (refresh != null) await _storage.write(key: _refreshKey, value: refresh);
+  }
+
+  Future<void> clear() async {
+    await _storage.delete(key: _key);
+    await _storage.delete(key: _refreshKey);
+  }
 }
 
 /// `last_synced_at` (the server cursor) and small app flags.

@@ -1,20 +1,52 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
+import '../../domain/models.dart';
+import '../../l10n/app_localizations.dart';
+import '../../domain/level.dart';
+import '../../domain/mood.dart';
 import '../../domain/stats.dart';
+import '../../domain/templates.dart';
 import '../providers.dart';
 import '../theme.dart';
 import '../widgets/sync_indicator.dart';
-import 'account_screen.dart';
+import 'archive_screen.dart';
+import 'conflicts_screen.dart';
 import 'daily_log_screen.dart';
+import 'focus_timer_screen.dart';
+import 'habit_detail_screen.dart';
 import 'habit_form_screen.dart';
-import 'stats_screen.dart';
+import 'sync_status_screen.dart';
+import 'weekly_review_screen.dart';
+import 'journal_screen.dart';
 
-class HomeScreen extends ConsumerWidget {
+enum _More { review, focus, journal, archive, syncStatus }
+
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  bool _reordering = false;
+  bool _searching = false;
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  static void _push(BuildContext c, Widget w) =>
+      Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => w));
+
+  @override
+  Widget build(BuildContext context) {
     // A local write triggers a sync attempt (single-flight inside the coordinator).
     ref.listen(pendingCountProvider, (prev, next) {
       final n = next.value ?? 0;
@@ -24,35 +56,78 @@ class HomeScreen extends ConsumerWidget {
     });
 
     final summaries = ref.watch(summariesProvider);
+    final category = ref.watch(categoryFilterProvider);
+    final categories = ref.watch(categoriesProvider);
+    final conflicts = ref.watch(conflictsProvider).value?.length ?? 0;
     final now = DateTime.now();
+    final l = AppLocalizations.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Today'),
+        title: _searching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                    hintText: 'Search habits', border: InputBorder.none),
+                onChanged: (v) => ref.read(searchQueryProvider.notifier).set(v),
+              )
+            : Text(_reordering ? l.reorder : l.today),
         actions: [
-          const SyncIndicator(),
-          IconButton(
-            tooltip: 'Daily log',
-            icon: const Icon(Icons.edit_calendar_outlined),
-            onPressed: () => _push(context, const DailyLogScreen()),
-          ),
-          IconButton(
-            tooltip: 'Stats',
-            icon: const Icon(Icons.insights_outlined),
-            onPressed: () => _push(context, const StatsScreen()),
-          ),
-          IconButton(
-            tooltip: 'Account',
-            icon: const Icon(Icons.account_circle_outlined),
-            onPressed: () => _push(context, const AccountScreen()),
-          ),
+          if (_reordering)
+            TextButton(
+                onPressed: () => setState(() => _reordering = false),
+                child: Text(l.done))
+          else if (_searching)
+            IconButton(
+                tooltip: 'Close search',
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  _searchController.clear();
+                  ref.read(searchQueryProvider.notifier).set('');
+                  setState(() => _searching = false);
+                })
+          else ...[
+            const SyncIndicator(),
+            if (conflicts > 0)
+              IconButton(
+                tooltip: l.syncConflicts,
+                icon: Badge.count(
+                    count: conflicts, child: const Icon(Icons.merge_type_rounded)),
+                onPressed: () => _push(context, const ConflictsScreen()),
+              ),
+            IconButton(
+              tooltip: l.dailyLog,
+              icon: const Icon(Icons.edit_calendar_outlined),
+              onPressed: () => _push(context, const DailyLogScreen()),
+            ),
+            PopupMenuButton<_More>(
+              tooltip: l.more,
+              onSelected: (m) => switch (m) {
+                _More.review => _push(context, const WeeklyReviewScreen()),
+                _More.syncStatus => _push(context, const SyncStatusScreen()),
+                _More.focus => _push(context, const FocusTimerScreen()),
+                _More.journal => _push(context, const JournalScreen()),
+                _More.archive => _push(context, const ArchiveScreen()),
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: _More.review, child: Text('Weekly review')),
+                PopupMenuItem(value: _More.focus, child: Text(l.focusTimer)),
+                PopupMenuItem(value: _More.journal, child: Text(l.journal)),
+                PopupMenuItem(value: _More.archive, child: Text(l.archivedHabits)),
+                const PopupMenuItem(value: _More.syncStatus, child: Text('Sync status')),
+              ],
+            ),
+          ],
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _push(context, const HabitFormScreen()),
-        icon: const Icon(Icons.add),
-        label: const Text('New habit'),
-      ),
+      floatingActionButton: _reordering
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _push(context, const HabitFormScreen()),
+              icon: const Icon(Icons.add),
+              label: Text(l.newHabit),
+            ),
       body: RefreshIndicator(
         onRefresh: () async {
           await ref.read(syncCoordinatorProvider).requestSync();
@@ -62,26 +137,128 @@ class HomeScreen extends ConsumerWidget {
           error: (e, _) => ListView(children: [
             Padding(padding: const EdgeInsets.all(24), child: Text('Error: $e'))
           ]),
-          data: (items) {
-            if (items.isEmpty) return const _EmptyState();
+          data: (all) {
+            if (all.isEmpty) return const _EmptyState();
+            final query = ref.watch(searchQueryProvider);
+            final sort = ref.watch(sortModeProvider);
+            final items = sortSummaries(
+                all
+                    .where((s) =>
+                        (category == null || s.habit.category == category) &&
+                        matchesQuery(s.habit, query))
+                    .toList(),
+                sort);
             final done = items.where((s) => s.doneToday).length;
+
+            if (_reordering) {
+              return ReorderableListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                itemCount: all.length,
+                onReorderItem: (from, to) {
+                  final ids = [for (final s in all) s.habit.id];
+                  ids.insert(to, ids.removeAt(from));
+                  ref.read(habitRepositoryProvider).reorder(ids);
+                },
+                itemBuilder: (context, i) => Padding(
+                  key: ValueKey(all[i].habit.id),
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Card(
+                    child: ListTile(
+                      leading: Text(
+                          all[i].habit.icon.isEmpty ? '•' : all[i].habit.icon,
+                          style: const TextStyle(fontSize: 22)),
+                      title: Text(all[i].habit.name),
+                      trailing: const Icon(Icons.drag_handle),
+                    ),
+                  ),
+                ),
+              );
+            }
+
             return ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-              itemCount: items.length + 1,
+              itemCount: items.length + 3,
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, i) {
                 if (i == 0) {
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 6),
-                    child: Text(
-                      '${_weekday(now)}, ${now.day}/${now.month}  ·  $done of ${items.length} done',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant),
-                    ),
-                  );
+                  return _HeroCard(
+                      done: done,
+                      total: items.length,
+                      xp: all.fold(0, (n, s) => n + s.completedDays.length),
+                      bestStreak: all.fold(0, (m, s) => s.streak > m ? s.streak : m));
                 }
-                return _HabitCard(summary: items[i - 1]);
+                if (i == 1) return const _MoodCard();
+                if (i == 2) {
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 4, bottom: 6),
+                          child: Text(
+                            '${DateFormat.MMMEd(Localizations.localeOf(context).toString()).format(now)}  ·  ${l.doneOfTotal(done, items.length)}',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                          tooltip: 'Search',
+                          icon: const Icon(Icons.search),
+                          onPressed: () => setState(() => _searching = true),
+                        ),
+                      if (all.length > 1)
+                        PopupMenuButton<HabitSort>(
+                          tooltip: 'Sort',
+                          icon: const Icon(Icons.sort_rounded),
+                          initialValue: ref.watch(sortModeProvider),
+                          onSelected: (m) =>
+                              ref.read(sortModeProvider.notifier).set(m),
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                                value: HabitSort.manual, child: Text('My order')),
+                            PopupMenuItem(
+                                value: HabitSort.name, child: Text('Name')),
+                            PopupMenuItem(
+                                value: HabitSort.streak,
+                                child: Text('Longest streak')),
+                          ],
+                        ),
+                      if (all.length > 1)
+                        IconButton(
+                          tooltip: l.reorder,
+                          icon: const Icon(Icons.swap_vert_rounded),
+                          onPressed: () => setState(() => _reordering = true),
+                        ),
+                    ]),
+                    if (categories.isNotEmpty)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(l.all),
+                              selected: category == null,
+                              onSelected: (_) =>
+                                  ref.read(categoryFilterProvider.notifier).set(null),
+                            ),
+                          ),
+                          for (final c in categories)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text(c),
+                                selected: category == c,
+                                onSelected: (_) =>
+                                    ref.read(categoryFilterProvider.notifier).set(c),
+                              ),
+                            ),
+                        ]),
+                      ),
+                  ]);
+                }
+                return _HabitCard(summary: items[i - 3]);
               },
             );
           },
@@ -90,11 +267,170 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  static void _push(BuildContext c, Widget w) =>
-      Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => w));
+}
 
-  static String _weekday(DateTime d) =>
-      const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d.weekday - 1];
+class _HeroCard extends StatelessWidget {
+  const _HeroCard(
+      {required this.done,
+      required this.total,
+      required this.xp,
+      required this.bestStreak});
+  final int done, total, xp, bestStreak;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l = AppLocalizations.of(context);
+    final now = DateTime.now();
+    final lvl = levelFor(xp);
+    final quotes = [l.quote0, l.quote1, l.quote2, l.quote3, l.quote4, l.quote5, l.quote6];
+    final greeting = [l.greetMorning, l.greetAfternoon, l.greetEvening][greetingSlot(now)];
+    final frac = total == 0 ? 0.0 : done / total;
+    final allDone = total > 0 && done == total;
+    final on = scheme.onPrimary;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [scheme.primary, Color.lerp(scheme.primary, scheme.tertiary, 0.6)!],
+        ),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(greeting,
+                  style: TextStyle(
+                      color: on, fontSize: 22, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text(allDone ? l.allDoneToday : quotes[quoteIndex(now)],
+                  style: TextStyle(color: on.withValues(alpha: 0.85))),
+            ]),
+          ),
+          Semantics(
+            label: l.doneOfTotal(done, total),
+            child: SizedBox(
+              width: 64,
+              height: 64,
+              child: Stack(alignment: Alignment.center, children: [
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: frac,
+                    strokeWidth: 7,
+                    color: on,
+                    backgroundColor: on.withValues(alpha: 0.25),
+                  ),
+                ),
+                Text('$done/$total',
+                    style: TextStyle(color: on, fontWeight: FontWeight.w700)),
+              ]),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        Row(children: [
+          _Pill(icon: Icons.local_fire_department, text: l.bestStreakPill(bestStreak), color: on),
+          const SizedBox(width: 8),
+          _Pill(icon: Icons.bolt, text: l.levelPill(lvl.level), color: on),
+        ]),
+        const SizedBox(height: 10),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: LinearProgressIndicator(
+            value: lvl.progress,
+            minHeight: 6,
+            color: on,
+            backgroundColor: on.withValues(alpha: 0.25),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(l.xpToNext(lvl.xpIntoLevel, lvl.xpForNext, lvl.level + 1),
+            style: TextStyle(color: on.withValues(alpha: 0.8), fontSize: 12)),
+      ]),
+    );
+  }
+}
+
+class _MoodCard extends ConsumerWidget {
+  const _MoodCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = dateKey(DateTime.now());
+    final current = ref.watch(moodByDateProvider)[today];
+    final scheme = Theme.of(context).colorScheme;
+    final moodNames = [
+      AppLocalizations.of(context).mood1,
+      AppLocalizations.of(context).mood2,
+      AppLocalizations.of(context).mood3,
+      AppLocalizations.of(context).mood4,
+      AppLocalizations.of(context).mood5,
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(AppLocalizations.of(context).moodQuestion,
+              style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            for (var m = 1; m <= 5; m++)
+              Semantics(
+                button: true,
+                selected: current == m,
+                label: moodNames[m - 1],
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    ref.read(habitRepositoryProvider).setMood(today, m);
+                  },
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: current == m ? scheme.primaryContainer : null,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color: current == m
+                              ? scheme.primary
+                              : scheme.outlineVariant),
+                    ),
+                    child: Text(moodEmojis[m - 1],
+                        style: const TextStyle(fontSize: 26)),
+                  ),
+                ),
+              ),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.text, required this.color});
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.18),
+            borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 4),
+          Text(text, style: TextStyle(color: color, fontSize: 12.5)),
+        ]),
+      );
 }
 
 class _HabitCard extends ConsumerWidget {
@@ -106,69 +442,177 @@ class _HabitCard extends ConsumerWidget {
     final h = summary.habit;
     final color = habitColor(h.color);
     final done = summary.doneToday;
+    final skipped = summary.skippedToday;
     final scheduled = isScheduled(h.frequency, summary.today);
+    final repo = ref.read(habitRepositoryProvider);
+    final date = dateKey(summary.today);
+    final theme = Theme.of(context);
+    final l = AppLocalizations.of(context);
+
+    void undoable(String message, Future<void> Function() undo) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(
+          duration: const Duration(seconds: 3),
+          content: Text(message),
+          action: SnackBarAction(label: l.undo, onPressed: undo),
+        ));
+    }
+
+    void toggle() {
+      if (!done) HapticFeedback.mediumImpact();
+      repo.setLog(habitId: h.id, date: date, completed: !done);
+      undoable(done ? l.habitNotDone(h.name) : l.habitDone(h.name),
+          () => repo.setLog(habitId: h.id, date: date, completed: done));
+    }
+
+    void addAmount(int delta) {
+      final before = summary.todayValue;
+      repo.addValue(habitId: h.id, date: date, delta: delta);
+      undoable('${h.name}: ${before + delta}${h.isMeasured ? ' ${_unit(h)}' : ''}',
+          () => repo.setValue(habitId: h.id, date: date, value: before));
+    }
+
+    final anchor = (ref.watch(habitsProvider).value ?? const <Habit>[])
+        .where((x) => x.id == h.afterHabitId)
+        .map((x) => x.name)
+        .firstOrNull;
+    final subtitle = StringBuffer(summary.weekly != null
+        ? l.weekStreak(summary.streak)
+        : l.dayStreak(summary.streak));
+    if (summary.weekly != null) {
+      subtitle.write('  ·  ${l.timesAWeek(summary.weekly!)}');
+      subtitle.write('  ·  ${l.thisWeekProgress(summary.doneThisWeek, summary.weekly!)}');
+    } else if (h.frequency != 'daily') {
+      subtitle.write('  ·  ${describeFrequency(h.frequency)}');
+    }
+
+    if (anchor != null) subtitle.write('  ·  ${l.afterHabit(anchor)}');
 
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => HabitFormScreen(habit: h))),
+            builder: (_) => HabitDetailScreen(habitId: h.id))),
+        onLongPress: () => showModalBottomSheet<void>(
+          context: context,
+          builder: (c) => SafeArea(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(
+                leading: Icon(skipped ? Icons.undo : Icons.event_busy_outlined),
+                title: Text(skipped ? l.removeSkip : l.skipToday),
+                subtitle: Text(l.skipHint),
+                onTap: () {
+                  Navigator.pop(c);
+                  repo.setSkipped(habitId: h.id, date: date, skipped: !skipped);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.archive_outlined),
+                title: Text(l.archiveHabit),
+                onTap: () {
+                  Navigator.pop(c);
+                  repo.setArchived(h.id, true);
+                },
+              ),
+            ]),
+          ),
+        ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
-          child: Row(children: [
-            Container(
-                width: 6,
-                height: 44,
-                decoration: BoxDecoration(
-                    color: color, borderRadius: BorderRadius.circular(3))),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(h.name,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Row(children: [
-                  Icon(Icons.local_fire_department_rounded,
-                      size: 16,
-                      color: summary.streak > 0 ? Colors.orange : Colors.grey),
-                  const SizedBox(width: 4),
-                  Text(
-                      '${summary.streak} day streak'
-                      '${h.frequency == 'weekdays' ? '  ·  weekdays' : ''}',
-                      style: Theme.of(context).textTheme.bodySmall),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(
+                  width: 6,
+                  height: 44,
+                  decoration: BoxDecoration(
+                      color: color, borderRadius: BorderRadius.circular(3))),
+              const SizedBox(width: 14),
+              if (h.icon.isNotEmpty) ...[
+                Text(h.icon, style: const TextStyle(fontSize: 24)),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(h.name,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Row(children: [
+                    Icon(Icons.local_fire_department_rounded,
+                        size: 16,
+                        color: summary.streak > 0 ? Colors.orange : Colors.grey),
+                    const SizedBox(width: 4),
+                    Flexible(
+                        child: Text(subtitle.toString(),
+                            style: theme.textTheme.bodySmall,
+                            overflow: TextOverflow.ellipsis)),
+                  ]),
                 ]),
-              ]),
-            ),
-            IconButton.filledTonal(
-              tooltip: done ? 'Mark not done' : 'Mark done',
-              isSelected: done,
-              style: IconButton.styleFrom(
-                backgroundColor: done ? color : null,
-                foregroundColor: done ? Colors.white : null,
               ),
-              icon: Icon(done ? Icons.check_rounded : Icons.circle_outlined),
-              onPressed: scheduled || done
-                  ? () => ref.read(habitRepositoryProvider).setLog(
-                      habitId: h.id,
-                      date: dateKey(summary.today),
-                      completed: !done)
-                  : null,
-            ),
+              if (skipped)
+                Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: Chip(label: Text(l.skipped)))
+              else if (!h.isMeasured)
+                IconButton.filledTonal(
+                  tooltip: done ? l.markNotDone : l.markDone,
+                  isSelected: done,
+                  style: IconButton.styleFrom(
+                    backgroundColor: done ? color : null,
+                    foregroundColor: done ? Colors.white : null,
+                  ),
+                  icon: Icon(done ? Icons.check_rounded : Icons.circle_outlined),
+                  onPressed: scheduled || done ? toggle : null,
+                )
+              else
+                IconButton.filledTonal(
+                  tooltip: h.kind == HabitKind.duration ? 'Add 5 minutes' : 'Add one',
+                  style: IconButton.styleFrom(
+                    backgroundColor: done ? color : null,
+                    foregroundColor: done ? Colors.white : null,
+                  ),
+                  icon: Icon(done ? Icons.check_rounded : Icons.add),
+                  onPressed: scheduled || done
+                      ? () => addAmount(h.kind == HabitKind.duration ? 5 : 1)
+                      : null,
+                ),
+            ]),
+            if (h.isMeasured && !skipped) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      minHeight: 8,
+                      value: (summary.todayValue / h.target).clamp(0.0, 1.0),
+                      color: color,
+                      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text('${summary.todayValue} / ${h.target} ${_unit(h)}',
+                    style: theme.textTheme.bodySmall),
+              ]),
+            ],
           ]),
         ),
       ),
     );
   }
+
+  static String _unit(Habit h) =>
+      h.kind == HabitKind.duration ? 'min' : h.unit;
 }
 
-class _EmptyState extends StatelessWidget {
+class _EmptyState extends ConsumerWidget {
   const _EmptyState();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     // ListView so pull-to-refresh still works on an empty list.
     return ListView(
@@ -182,14 +626,31 @@ class _EmptyState extends StatelessWidget {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.spa_outlined, size: 72, color: scheme.primary),
                 const SizedBox(height: 16),
-                Text('No habits yet',
+                Text(l.noHabitsYet,
                     style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 Text(
-                  'Add your first habit or study goal.\nIt is saved on this device, even offline.',
+                  l.noHabitsBody,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
+                const SizedBox(height: 20),
+                Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+                  for (final t in habitTemplates.take(4))
+                    ActionChip(
+                      avatar: Text(t.icon),
+                      label: Text(t.name),
+                      onPressed: () => ref.read(habitRepositoryProvider).createHabit(
+                          name: t.name,
+                          frequency: t.frequency,
+                          color: t.color,
+                          kind: t.kind,
+                          target: t.target,
+                          unit: t.unit,
+                          category: t.category,
+                          icon: t.icon),
+                    ),
+                ]),
               ]),
             ),
           ),
@@ -198,4 +659,3 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
-

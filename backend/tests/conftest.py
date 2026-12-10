@@ -1,6 +1,8 @@
 import os
 
 os.environ["DATABASE_URL"] = "sqlite://"  # must be set before app import
+os.environ["RATE_LIMIT_ENABLED"] = "false"
+os.environ["DEV_RETURN_RESET_TOKEN"] = "true"
 
 import pytest
 from fastapi.testclient import TestClient

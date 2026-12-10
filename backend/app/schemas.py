@@ -12,7 +12,30 @@ class Credentials(BaseModel):
 
 class TokenOut(BaseModel):
     access_token: str
+    refresh_token: str | None = None
     token_type: str = "bearer"
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str
+
+
+class ResetRequestIn(BaseModel):
+    email: EmailStr
+
+
+class ResetRequestOut(BaseModel):
+    detail: str = "If that account exists, a reset link was sent."
+    reset_token: str | None = None  # only when DEV_RETURN_RESET_TOKEN=true
+
+
+class ResetConfirmIn(BaseModel):
+    token: str
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class DeleteAccountIn(BaseModel):
+    password: str
 
 
 # ---- sync ----
@@ -24,6 +47,14 @@ class HabitRecord(BaseModel):
     description: str = ""
     frequency: str = "daily"
     color: int = 0
+    kind: str = Field(default="check", max_length=16)
+    target: int = Field(default=1, ge=1, le=100000)
+    unit: str = Field(default="", max_length=32)
+    category: str = Field(default="", max_length=64)
+    icon: str = Field(default="", max_length=16)
+    sort_order: int = 0
+    archived_at: AwareDatetime | None = None
+    after_habit_id: str | None = Field(default=None, max_length=36)
     created_at: AwareDatetime
     updated_at: AwareDatetime
     deleted_at: AwareDatetime | None = None
@@ -37,6 +68,22 @@ class HabitLogRecord(BaseModel):
     date: date
     completed: bool = False
     note: str = ""
+    value: int = Field(default=0, ge=0, le=1000000)
+    skipped: bool = False
+    updated_at: AwareDatetime
+    deleted_at: AwareDatetime | None = None
+
+
+class GoalRecord(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    habit_id: uuid.UUID | None = None
+    title: str = Field(max_length=200)
+    unit: str = Field(default="", max_length=32)
+    target_value: int = Field(default=1, ge=1, le=10000000)
+    deadline: date | None = None
+    created_at: AwareDatetime
     updated_at: AwareDatetime
     deleted_at: AwareDatetime | None = None
 
@@ -44,6 +91,7 @@ class HabitLogRecord(BaseModel):
 class PushRequest(BaseModel):
     habits: list[HabitRecord] = []
     logs: list[HabitLogRecord] = []
+    goals: list[GoalRecord] = []
 
 
 class Conflicts(BaseModel):
@@ -51,11 +99,13 @@ class Conflicts(BaseModel):
 
     habits: list[HabitRecord] = []
     logs: list[HabitLogRecord] = []
+    goals: list[GoalRecord] = []
 
 
 class PushResponse(BaseModel):
     applied_habits: list[uuid.UUID] = []
     applied_logs: list[uuid.UUID] = []
+    applied_goals: list[uuid.UUID] = []
     conflicts: Conflicts = Conflicts()
     rejected: list[uuid.UUID] = []  # invalid: foreign id, or log whose habit is unknown
 
@@ -63,5 +113,6 @@ class PushResponse(BaseModel):
 class PullResponse(BaseModel):
     habits: list[HabitRecord]
     logs: list[HabitLogRecord]
+    goals: list[GoalRecord] = []
     # Cursor to send as `since` next time (max server_modified_at seen, or `since` if none).
     server_time: AwareDatetime | None

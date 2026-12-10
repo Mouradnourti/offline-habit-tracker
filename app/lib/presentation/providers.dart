@@ -1,13 +1,21 @@
+import 'dart:convert';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:material_ui/material_ui.dart' show Locale, ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/db/app_database.dart';
 import '../data/remote/api_client.dart';
 import '../data/remote/session_store.dart';
+import '../data/reminders/reminder_service.dart';
+import '../data/repositories/conflict_repository.dart';
 import '../data/repositories/habit_repository.dart';
 import '../data/repositories/local_sync_store.dart';
+import '../domain/level.dart';
+import '../domain/mood.dart';
 import '../domain/models.dart';
+import '../domain/review.dart';
 import '../domain/stats.dart';
 import '../domain/sync/sync_coordinator.dart';
 import '../domain/sync/sync_engine.dart';
@@ -26,8 +34,14 @@ final cursorStoreProvider =
 final habitRepositoryProvider =
     Provider((ref) => HabitRepository(ref.watch(databaseProvider)));
 
-final apiClientProvider = Provider(
-    (ref) => ApiClient(tokenReader: ref.watch(sessionStoreProvider).readToken));
+final apiClientProvider = Provider((ref) {
+  final session = ref.watch(sessionStoreProvider);
+  return ApiClient(
+    tokenReader: session.readToken,
+    refreshTokenReader: session.readRefreshToken,
+    onTokens: session.saveTokens,
+  );
+});
 
 // ---- sync ----
 
@@ -96,22 +110,55 @@ final logsProvider = StreamProvider<List<HabitLog>>(
     (ref) => ref.watch(habitRepositoryProvider).watchLogs());
 
 class HabitSummary {
-  HabitSummary(this.habit, this.completedDays, this.today);
+  HabitSummary(this.habit, this.logsByDate, this.today)
+      : completedDays = {
+          for (final l in logsByDate.values)
+            if (l.completed) l.date
+        },
+        skippedDays = {
+          for (final l in logsByDate.values)
+            if (l.skipped) l.date
+        };
   final Habit habit;
+  final Map<String, HabitLog> logsByDate;
   final Set<String> completedDays;
+  final Set<String> skippedDays;
   final DateTime today;
 
+  HabitLog? get todayLog => logsByDate[dateKey(today)];
   bool get doneToday => completedDays.contains(dateKey(today));
-  int get streak => currentStreak(
-      frequency: habit.frequency, completed: completedDays, today: today);
-  int get longest =>
-      longestStreak(frequency: habit.frequency, completed: completedDays);
+  bool get skippedToday => skippedDays.contains(dateKey(today));
+  int get todayValue => todayLog?.value ?? 0;
+  int? get weekly => weeklyTarget(habit.frequency);
+
+  int get doneThisWeek {
+    final w = weekStart(today);
+    return completedDays.where((k) => !parseDateKey(k).isBefore(w)).length;
+  }
+
+  int get streak => weekly != null
+      ? currentWeeklyStreak(
+          target: weekly!, completed: completedDays, today: today)
+      : currentStreak(
+          frequency: habit.frequency,
+          completed: completedDays,
+          today: today,
+          skipped: skippedDays);
+  int get longest => weekly != null
+      ? longestWeeklyStreak(target: weekly!, completed: completedDays)
+      : longestStreak(
+          frequency: habit.frequency,
+          completed: completedDays,
+          skipped: skippedDays);
+  String get streakUnit => weekly != null ? 'week' : 'day';
+
   double? rate(int days) => completionRate(
       frequency: habit.frequency,
       completed: completedDays,
       today: today,
       days: days,
-      createdAt: habit.createdAt.toLocal());
+      createdAt: habit.createdAt.toLocal(),
+      skipped: skippedDays);
 }
 
 final summariesProvider = Provider<AsyncValue<List<HabitSummary>>>((ref) {
@@ -121,9 +168,9 @@ final summariesProvider = Provider<AsyncValue<List<HabitSummary>>>((ref) {
   if (logs.hasError) return AsyncError(logs.error!, logs.stackTrace!);
   if (!habits.hasValue || !logs.hasValue) return const AsyncLoading();
 
-  final byHabit = <String, Set<String>>{};
+  final byHabit = <String, Map<String, HabitLog>>{};
   for (final l in logs.requireValue) {
-    if (l.completed) (byHabit[l.habitId] ??= {}).add(l.date);
+    (byHabit[l.habitId] ??= {})[l.date] = l;
   }
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
@@ -133,8 +180,335 @@ final summariesProvider = Provider<AsyncValue<List<HabitSummary>>>((ref) {
   ]);
 });
 
+// ---- categories ----
+
+/// Selected category filter on the home screen; null = all.
+class CategoryFilter extends Notifier<String?> {
+  @override
+  String? build() => null;
+  void set(String? v) => state = v;
+}
+
+final categoryFilterProvider =
+    NotifierProvider<CategoryFilter, String?>(CategoryFilter.new);
+
+final categoriesProvider = Provider<List<String>>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  return {
+    for (final s in items)
+      if (s.habit.category.isNotEmpty) s.habit.category
+  }.toList()
+    ..sort();
+});
+
+// ---- archive and goals ----
+
+final archivedHabitsProvider = StreamProvider<List<Habit>>(
+    (ref) => ref.watch(habitRepositoryProvider).watchArchived());
+final goalsProvider = StreamProvider<List<Goal>>(
+    (ref) => ref.watch(habitRepositoryProvider).watchGoals());
+
+class GoalProgress {
+  GoalProgress(this.goal, this.progress);
+  final Goal goal;
+  final int progress;
+  double get fraction => (progress / goal.targetValue).clamp(0.0, 1.0);
+  bool get reached => progress >= goal.targetValue;
+}
+
+final goalProgressProvider = Provider<List<GoalProgress>>((ref) {
+  final goals = ref.watch(goalsProvider).value ?? const [];
+  final logs = ref.watch(logsProvider).value ?? const [];
+  final habits = ref.watch(habitsProvider).value ?? const [];
+  final measured = {for (final h in habits) h.id: h.isMeasured};
+  return [
+    for (final g in goals)
+      GoalProgress(g, () {
+        if (g.habitId == null) return 0;
+        final isMeasured = measured[g.habitId] ?? false;
+        final byDate = <String, int>{};
+        for (final l in logs) {
+          if (l.habitId != g.habitId || l.skipped) continue;
+          final v = isMeasured ? l.value : (l.completed ? 1 : 0);
+          if (v > 0) byDate[l.date] = v;
+        }
+        final c = g.createdAt.toLocal();
+        return goalProgress(
+            valueByDate: byDate,
+            since: dateKey(DateTime(c.year, c.month, c.day)));
+      }()),
+  ];
+});
+
+// ---- milestones ----
+
+final milestonesProvider = Provider<List<Milestone>>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  var best = 0, total = 0;
+  for (final s in items) {
+    if (s.longest > best && s.weekly == null) best = s.longest;
+    total += s.completedDays.length;
+  }
+  final today = items.isEmpty ? DateTime.now() : items.first.today;
+  final perfect = items.isNotEmpty &&
+      items.every((s) => [
+            for (var i = 0; i < 7; i++)
+              dateKey(addDays(today, -i))
+          ].every((d) =>
+              s.completedDays.contains(d) ||
+              s.skippedDays.contains(d) ||
+              !isScheduled(s.habit.frequency, parseDateKey(d)) ||
+              parseDateKey(d).isBefore(DateTime(s.habit.createdAt.toLocal().year,
+                  s.habit.createdAt.toLocal().month, s.habit.createdAt.toLocal().day))));
+  return computeBadges(
+      bestStreak: best,
+      totalCompletions: total,
+      perfectWeek: perfect,
+      habitCount: items.length);
+});
+
 /// note per (habitId|date) for the daily log screen.
 final logIndexProvider = Provider<Map<String, HabitLog>>((ref) {
   final logs = ref.watch(logsProvider).value ?? const [];
   return {for (final l in logs) '${l.habitId}|${l.date}': l};
 });
+
+// ---- appearance ----
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  static const _key = 'theme_mode';
+
+  @override
+  ThemeMode build() {
+    final name = ref.read(prefsProvider).getString(_key);
+    return ThemeMode.values.firstWhere((m) => m.name == name,
+        orElse: () => ThemeMode.system);
+  }
+
+  void set(ThemeMode mode) {
+    state = mode;
+    ref.read(prefsProvider).setString(_key, mode.name);
+  }
+}
+
+final themeModeProvider =
+    NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
+
+// ---- export ----
+
+/// All live habits and logs as pretty JSON (wire format, no sync metadata).
+final exportJsonProvider = Provider<String>((ref) {
+  final habits = ref.watch(habitsProvider).value ?? const [];
+  final logs = ref.watch(logsProvider).value ?? const [];
+  return const JsonEncoder.withIndent('  ').convert({
+    'exported_at': DateTime.now().toUtc().toIso8601String(),
+    'habits': [for (final h in habits) h.toWire()],
+    'logs': [for (final l in logs) l.toWire()],
+  });
+});
+
+// ---- conflicts ----
+
+final conflictRepositoryProvider =
+    Provider((ref) => ConflictRepository(ref.watch(databaseProvider)));
+
+final conflictsProvider = StreamProvider<List<ConflictItem>>(
+    (ref) => ref.watch(conflictRepositoryProvider).watchConflicts());
+
+// ---- reminders ----
+
+final reminderServiceProvider =
+    Provider((ref) => ReminderService(ref.watch(prefsProvider)));
+
+/// habitId -> "HH:mm" for habits that have a daily reminder on this device.
+class RemindersNotifier extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() => ref.read(reminderServiceProvider).all();
+
+  /// Returns false when the user denied the notification permission.
+  Future<bool> set(Habit habit, int hour, int minute, String body) async {
+    final svc = ref.read(reminderServiceProvider);
+    if (!await svc.requestPermission()) return false;
+    await svc.set(habit.id, habit.name, hour, minute, body: body);
+    state = svc.all();
+    return true;
+  }
+
+  Future<void> clear(String habitId) async {
+    final svc = ref.read(reminderServiceProvider);
+    await svc.clear(habitId);
+    state = svc.all();
+  }
+}
+
+final remindersProvider =
+    NotifierProvider<RemindersNotifier, Map<String, String>>(
+        RemindersNotifier.new);
+
+// ---- language ----
+
+/// English unless the user picks another language in Profile (never follows the device).
+class LocaleNotifier extends Notifier<Locale?> {
+  static const _key = 'locale';
+
+  @override
+  Locale? build() =>
+      Locale(ref.read(prefsProvider).getString(_key) ?? 'en');
+
+  void set(Locale? locale) {
+    final l = locale ?? const Locale('en');
+    state = l;
+    ref.read(prefsProvider).setString(_key, l.languageCode);
+  }
+}
+
+final localeProvider =
+    NotifierProvider<LocaleNotifier, Locale?>(LocaleNotifier.new);
+
+// ---- search and sort ----
+
+enum HabitSort { manual, name, streak }
+
+class SearchQuery extends Notifier<String> {
+  @override
+  String build() => '';
+  void set(String v) => state = v;
+}
+
+final searchQueryProvider =
+    NotifierProvider<SearchQuery, String>(SearchQuery.new);
+
+class SortMode extends Notifier<HabitSort> {
+  @override
+  HabitSort build() => HabitSort.manual;
+  void set(HabitSort v) => state = v;
+}
+
+final sortModeProvider =
+    NotifierProvider<SortMode, HabitSort>(SortMode.new);
+
+/// Case-insensitive match on name, category and description.
+bool matchesQuery(Habit h, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  return h.name.toLowerCase().contains(q) ||
+      h.category.toLowerCase().contains(q) ||
+      h.description.toLowerCase().contains(q);
+}
+
+List<HabitSummary> sortSummaries(List<HabitSummary> items, HabitSort mode) {
+  final out = [...items];
+  switch (mode) {
+    case HabitSort.manual:
+      break; // already in manual order
+    case HabitSort.name:
+      out.sort((a, b) =>
+          a.habit.name.toLowerCase().compareTo(b.habit.name.toLowerCase()));
+    case HabitSort.streak:
+      out.sort((a, b) => b.streak.compareTo(a.streak));
+  }
+  return out;
+}
+
+// ---- review and study time ----
+
+final weekReviewProvider = Provider<WeekReview>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  final today = items.isEmpty ? DateTime.now() : items.first.today;
+  return weeklyReview(
+    completed: {for (final s in items) s.habit.name: s.completedDays},
+    frequency: {for (final s in items) s.habit.name: s.habit.frequency},
+    today: today,
+  );
+});
+
+/// Minutes logged on Minutes habits, per day, for the last 14 days.
+final studyMinutesProvider =
+    Provider<List<({DateTime day, int minutes})>>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  final byDate = <String, int>{};
+  for (final s in items) {
+    if (s.habit.kind != HabitKind.duration) continue;
+    for (final l in s.logsByDate.values) {
+      if (l.value > 0 && !l.skipped) {
+        byDate[l.date] = (byDate[l.date] ?? 0) + l.value;
+      }
+    }
+  }
+  final today = items.isEmpty ? DateTime.now() : items.first.today;
+  return minutesPerDay(minutesByDate: byDate, today: today, days: 14);
+});
+
+/// Study minutes per category (all time), for the "by subject" chart.
+final minutesBySubjectProvider = Provider<List<({String category, int minutes})>>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  return minutesByCategory([
+    for (final s in items)
+      if (s.habit.kind == HabitKind.duration)
+        (
+          category: s.habit.category,
+          minutes: s.logsByDate.values
+              .where((l) => !l.skipped)
+              .fold(0, (a, l) => a + l.value)
+        )
+  ]);
+});
+
+// ---- accent colour ----
+
+class AccentNotifier extends Notifier<int> {
+  static const _key = 'accent_index';
+
+  @override
+  int build() => ref.read(prefsProvider).getInt(_key) ?? 0;
+
+  void set(int i) {
+    state = i;
+    ref.read(prefsProvider).setInt(_key, i);
+  }
+}
+
+final accentProvider = NotifierProvider<AccentNotifier, int>(AccentNotifier.new);
+
+// ---- mood ----
+
+final moodByDateProvider = Provider<Map<String, int>>((ref) {
+  final logs = ref.watch(logsProvider).value ?? const [];
+  return {
+    for (final l in logs)
+      if (l.habitId == moodHabitId && l.value > 0) l.date: l.value
+  };
+});
+
+final moodInsightProvider = Provider<MoodInsight?>((ref) {
+  final items = ref.watch(summariesProvider).value ?? const [];
+  if (items.isEmpty) return null;
+  final done = <String, int>{};
+  for (final s in items) {
+    for (final d in s.completedDays) {
+      done[d] = (done[d] ?? 0) + 1;
+    }
+  }
+  return moodInsight(
+    moodByDate: ref.watch(moodByDateProvider),
+    completionByDate: {for (final e in done.entries) e.key: e.value / items.length},
+  );
+});
+
+// ---- app lock ----
+
+/// Whether the app asks for device authentication (biometrics, PIN, pattern)
+/// on launch and when coming back from the background. Stored on-device only.
+class AppLockNotifier extends Notifier<bool> {
+  static const _key = 'app_lock';
+
+  @override
+  bool build() => ref.read(prefsProvider).getBool(_key) ?? false;
+
+  void set(bool v) {
+    state = v;
+    ref.read(prefsProvider).setBool(_key, v);
+  }
+}
+
+final appLockProvider = NotifierProvider<AppLockNotifier, bool>(AppLockNotifier.new);

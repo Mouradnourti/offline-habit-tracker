@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../domain/models.dart';
@@ -29,9 +31,19 @@ class LocalSyncStore implements SyncLocalStore {
   }
 
   @override
+  Future<List<Goal>> pendingGoals() async {
+    final rows = await (_db.select(_db.goals)
+          ..where((g) => g.syncStatus.equals(SyncStatus.pending.index))
+          ..orderBy([(g) => OrderingTerm.asc(g.updatedAt)]))
+        .get();
+    return rows.map((r) => r.toDomain()).toList();
+  }
+
+  @override
   Future<void> markSynced({
     List<Habit> habits = const [],
     List<HabitLog> logs = const [],
+    List<Goal> goals = const [],
   }) =>
       _db.transaction(() async {
         for (final h in habits) {
@@ -48,12 +60,19 @@ class LocalSyncStore implements SyncLocalStore {
               .write(
                   const HabitLogsCompanion(syncStatus: Value(SyncStatus.synced)));
         }
+        for (final g in goals) {
+          await (_db.update(_db.goals)
+                ..where((r) =>
+                    r.id.equals(g.id) & r.updatedAt.equals(g.updatedAt.toUtc())))
+              .write(const GoalsCompanion(syncStatus: Value(SyncStatus.synced)));
+        }
       });
 
   @override
   Future<int> applyRemote({
     List<Habit> habits = const [],
     List<HabitLog> logs = const [],
+    List<Goal> goals = const [],
   }) =>
       _db.transaction(() async {
         var overwritten = 0;
@@ -63,7 +82,12 @@ class LocalSyncStore implements SyncLocalStore {
               .getSingleOrNull();
           final res = resolveLww(local: row?.toDomain(), remote: remote);
           if (res == Resolution.keepLocal) continue;
-          if (res == Resolution.takeRemoteAsConflict) overwritten++;
+          if (res == Resolution.takeRemoteAsConflict) {
+            overwritten++;
+            await _backup('habit', remote.id, row!.toDomain().toWire());
+          } else {
+            await _dropBackup('habit', remote.id);
+          }
           await _db.into(_db.habits).insertOnConflictUpdate(remote.toCompanion(
               res == Resolution.takeRemoteAsConflict
                   ? SyncStatus.conflict
@@ -75,12 +99,50 @@ class LocalSyncStore implements SyncLocalStore {
               .getSingleOrNull();
           final res = resolveLww(local: row?.toDomain(), remote: remote);
           if (res == Resolution.keepLocal) continue;
-          if (res == Resolution.takeRemoteAsConflict) overwritten++;
+          if (res == Resolution.takeRemoteAsConflict) {
+            overwritten++;
+            await _backup('log', remote.id, row!.toDomain().toWire());
+          } else {
+            await _dropBackup('log', remote.id);
+          }
           await _db.into(_db.habitLogs).insertOnConflictUpdate(
               remote.toCompanion(res == Resolution.takeRemoteAsConflict
                   ? SyncStatus.conflict
                   : SyncStatus.synced));
         }
+        for (final remote in goals) {
+          final row = await (_db.select(_db.goals)
+                ..where((g) => g.id.equals(remote.id)))
+              .getSingleOrNull();
+          final res = resolveLww(local: row?.toDomain(), remote: remote);
+          if (res == Resolution.keepLocal) continue;
+          if (res == Resolution.takeRemoteAsConflict) {
+            overwritten++;
+            await _backup('goal', remote.id, row!.toDomain().toWire());
+          } else {
+            await _dropBackup('goal', remote.id);
+          }
+          await _db.into(_db.goals).insertOnConflictUpdate(remote.toCompanion(
+              res == Resolution.takeRemoteAsConflict
+                  ? SyncStatus.conflict
+                  : SyncStatus.synced));
+        }
         return overwritten;
       });
+
+  Future<void> _backup(String kind, String id, Map<String, Object?> wire) =>
+      _db.into(_db.conflictBackups).insertOnConflictUpdate(
+            ConflictBackupsCompanion.insert(
+              key: '$kind:$id',
+              kind: kind,
+              recordId: id,
+              localJson: jsonEncode(wire),
+              detectedAt: DateTime.now().toUtc(),
+            ),
+          );
+
+  Future<void> _dropBackup(String kind, String id) => (_db.delete(
+          _db.conflictBackups)
+        ..where((b) => b.key.equals('$kind:$id')))
+      .go();
 }

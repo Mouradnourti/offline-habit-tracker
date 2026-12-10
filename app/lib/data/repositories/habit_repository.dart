@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../domain/mood.dart';
 import '../../domain/models.dart';
 import '../db/app_database.dart';
 
@@ -11,6 +14,9 @@ const _logNamespace = '6ba7b810-9dad-11d1-80b4-00c04fd430c8'; // Namespace.url
 String logIdFor(String habitId, String date) =>
     const Uuid().v5(_logNamespace, 'habit-log:$habitId:$date');
 
+/// Id of the hidden system habit that holds mood entries (same on every device).
+final moodHabitId = const Uuid().v5(_logNamespace, 'system:mood');
+
 /// All UI reads and writes go through here, against Drift only (zero network).
 /// Every write stamps `updatedAt` and sets [SyncStatus.pending].
 class HabitRepository {
@@ -20,12 +26,78 @@ class HabitRepository {
   final AppDatabase _db;
   final DateTime Function() _now;
 
+  /// Restores an export made by the app. Existing ids are never overwritten
+  /// (the device copy wins); new rows are stored as pending so they sync.
+  /// Throws [FormatException] on anything that is not a valid backup.
+  Future<({int habits, int logs})> importBackup(String json) async {
+    final Object? root;
+    try {
+      root = jsonDecode(json);
+    } on FormatException {
+      throw const FormatException('Not valid JSON');
+    }
+    if (root is! Map || root['habits'] is! List || root['logs'] is! List) {
+      throw const FormatException('Not a Habit Tracker backup');
+    }
+    final habits = [
+      for (final h in root['habits'] as List)
+        Habit.fromWire((h as Map).cast<String, dynamic>())
+    ];
+    final logs = [
+      for (final l in root['logs'] as List)
+        HabitLog.fromWire((l as Map).cast<String, dynamic>())
+    ];
+    var nh = 0, nl = 0;
+    await _db.transaction(() async {
+      for (final h in habits) {
+        final have = await (_db.select(_db.habits)
+              ..where((r) => r.id.equals(h.id)))
+            .getSingleOrNull();
+        if (have != null) continue;
+        await _db.into(_db.habits).insert(h.toCompanion(SyncStatus.pending));
+        nh++;
+      }
+      for (final l in logs) {
+        final have = await (_db.select(_db.habitLogs)
+              ..where((r) => r.id.equals(l.id)))
+            .getSingleOrNull();
+        if (have != null) continue;
+        await _db.into(_db.habitLogs).insert(l.toCompanion(SyncStatus.pending));
+        nl++;
+      }
+    });
+    return (habits: nh, logs: nl);
+  }
+
   // ---- reads (reactive) ----
 
   Stream<List<Habit>> watchHabits() {
     final q = _db.select(_db.habits)
-      ..where((h) => h.deletedAt.isNull())
-      ..orderBy([(h) => OrderingTerm.asc(h.createdAt)]);
+      ..where((h) =>
+          h.deletedAt.isNull() &
+          h.archivedAt.isNull() &
+          h.category.equals(moodCategory).not())
+      ..orderBy([
+        (h) => OrderingTerm.asc(h.sortOrder),
+        (h) => OrderingTerm.asc(h.createdAt),
+      ]);
+    return q.watch().map((rows) => rows.map((r) => r.toDomain()).toList());
+  }
+
+  Stream<List<Habit>> watchArchived() {
+    final q = _db.select(_db.habits)
+      ..where((h) =>
+          h.deletedAt.isNull() &
+          h.archivedAt.isNotNull() &
+          h.category.equals(moodCategory).not())
+      ..orderBy([(h) => OrderingTerm.asc(h.name)]);
+    return q.watch().map((rows) => rows.map((r) => r.toDomain()).toList());
+  }
+
+  Stream<List<Goal>> watchGoals() {
+    final q = _db.select(_db.goals)
+      ..where((g) => g.deletedAt.isNull())
+      ..orderBy([(g) => OrderingTerm.asc(g.createdAt)]);
     return q.watch().map((rows) => rows.map((r) => r.toDomain()).toList());
   }
 
@@ -38,12 +110,14 @@ class HabitRepository {
   Stream<int> watchPendingCount() => _db
       .customSelect(
         'SELECT (SELECT COUNT(*) FROM habits WHERE sync_status = ?) + '
-        '(SELECT COUNT(*) FROM habit_logs WHERE sync_status = ?) AS c',
+        '(SELECT COUNT(*) FROM habit_logs WHERE sync_status = ?) + '
+        '(SELECT COUNT(*) FROM goals WHERE sync_status = ?) AS c',
         variables: [
           Variable.withInt(SyncStatus.pending.index),
           Variable.withInt(SyncStatus.pending.index),
+          Variable.withInt(SyncStatus.pending.index),
         ],
-        readsFrom: {_db.habits, _db.habitLogs},
+        readsFrom: {_db.habits, _db.habitLogs, _db.goals},
       )
       .watchSingle()
       .map((r) => r.read<int>('c'));
@@ -60,14 +134,31 @@ class HabitRepository {
     String description = '',
     String frequency = 'daily',
     int color = 0,
+    String kind = HabitKind.check,
+    int target = 1,
+    String unit = '',
+    String category = '',
+    String icon = '',
+    String? afterHabitId,
   }) async {
     final now = _now();
+    final maxOrder = await (_db.selectOnly(_db.habits)
+          ..addColumns([_db.habits.sortOrder.max()]))
+        .map((r) => r.read(_db.habits.sortOrder.max()))
+        .getSingleOrNull();
     final habit = Habit(
       id: const Uuid().v4(),
       name: name.trim(),
       description: description.trim(),
       frequency: frequency,
       color: color,
+      kind: kind,
+      target: kind == HabitKind.check ? 1 : target.clamp(1, 100000),
+      unit: unit.trim(),
+      category: category.trim(),
+      icon: icon.trim(),
+      afterHabitId: afterHabitId,
+      sortOrder: (maxOrder ?? -1) + 1,
       createdAt: now,
       updatedAt: now,
     );
@@ -79,6 +170,9 @@ class HabitRepository {
     final updated = habit.copyWith(
       name: habit.name.trim(),
       description: habit.description.trim(),
+      unit: habit.unit.trim(),
+      category: habit.category.trim(),
+      icon: habit.icon.trim(),
       updatedAt: _now(),
     );
     await (_db.update(_db.habits)..where((h) => h.id.equals(habit.id)))
@@ -87,7 +181,7 @@ class HabitRepository {
 
   /// Soft delete: the row stays so the deletion can sync. Its logs are
   /// soft-deleted too.
-  Future<void> deleteHabit(String habitId) => _db.transaction(() async {
+  Future<DateTime> deleteHabit(String habitId) => _db.transaction(() async {
         final now = _now();
         await (_db.update(_db.habits)..where((h) => h.id.equals(habitId)))
             .write(HabitsCompanion(
@@ -102,7 +196,205 @@ class HabitRepository {
           updatedAt: Value(now),
           syncStatus: const Value(SyncStatus.pending),
         ));
+        return now;
       });
+
+  /// Undo [deleteHabit]: brings back the habit and exactly the logs that were
+  /// deleted with it ([deletedAt] is the value `deleteHabit` returned).
+  Future<void> restoreHabit(String habitId, DateTime deletedAt) =>
+      _db.transaction(() async {
+        final now = _now();
+        await (_db.update(_db.habits)..where((h) => h.id.equals(habitId)))
+            .write(HabitsCompanion(
+          deletedAt: const Value(null),
+          updatedAt: Value(now),
+          syncStatus: const Value(SyncStatus.pending),
+        ));
+        await (_db.update(_db.habitLogs)
+              ..where((l) =>
+                  l.habitId.equals(habitId) &
+                  l.deletedAt.equals(deletedAt.toUtc())))
+            .write(HabitLogsCompanion(
+          deletedAt: const Value(null),
+          updatedAt: Value(now),
+          syncStatus: const Value(SyncStatus.pending),
+        ));
+      });
+
+  Future<void> restoreGoal(String goalId) =>
+      (_db.update(_db.goals)..where((g) => g.id.equals(goalId))).write(
+          GoalsCompanion(
+              deletedAt: const Value(null),
+              updatedAt: Value(_now()),
+              syncStatus: const Value(SyncStatus.pending)));
+
+  Future<void> setArchived(String habitId, bool archived) async {
+    final h = await getHabit(habitId);
+    if (h == null) return;
+    final now = _now();
+    await (_db.update(_db.habits)..where((r) => r.id.equals(habitId))).write(
+        h
+            .copyWith(
+                updatedAt: now,
+                archivedAt: archived ? now : null,
+                clearArchivedAt: !archived)
+            .toCompanion(SyncStatus.pending));
+  }
+
+  /// Persist a new order. Only habits whose position changed are re-stamped,
+  /// so reordering one item does not rewrite (and re-sync) the whole list.
+  Future<void> reorder(List<String> orderedIds) => _db.transaction(() async {
+        for (var i = 0; i < orderedIds.length; i++) {
+          final h = await getHabit(orderedIds[i]);
+          if (h == null || h.sortOrder == i) continue;
+          await (_db.update(_db.habits)
+                ..where((r) => r.id.equals(h.id)))
+              .write(h
+                  .copyWith(sortOrder: i, updatedAt: _now())
+                  .toCompanion(SyncStatus.pending));
+        }
+      });
+
+  /// Set the amount for a count/duration habit on [date]. The day is complete
+  /// when it reaches the habit's target.
+  Future<void> setValue({
+    required String habitId,
+    required String date,
+    required int value,
+  }) async {
+    final habit = await getHabit(habitId);
+    if (habit == null) return;
+    final v = value < 0 ? 0 : value;
+    await _writeLog(habitId, date,
+        completed: v >= habit.target, value: v, skipped: false);
+  }
+
+  /// Add to today's amount (used by the focus timer and the +1 button).
+  Future<void> addValue({
+    required String habitId,
+    required String date,
+    required int delta,
+  }) async {
+    final id = logIdFor(habitId, date);
+    final row = await (_db.select(_db.habitLogs)..where((l) => l.id.equals(id)))
+        .getSingleOrNull();
+    final current = (row == null || row.deletedAt != null) ? 0 : row.value;
+    await setValue(habitId: habitId, date: date, value: current + delta);
+  }
+
+  /// Excuse a day: it neither counts nor breaks the streak.
+  Future<void> setSkipped({
+    required String habitId,
+    required String date,
+    required bool skipped,
+  }) =>
+      _writeLog(habitId, date,
+          completed: false, value: skipped ? 0 : null, skipped: skipped);
+
+  Future<void> setNote({
+    required String habitId,
+    required String date,
+    required String note,
+  }) async {
+    final id = logIdFor(habitId, date);
+    final row = await (_db.select(_db.habitLogs)..where((l) => l.id.equals(id)))
+        .getSingleOrNull();
+    await _writeLog(habitId, date,
+        completed: row?.completed ?? false,
+        value: row?.value,
+        skipped: row?.skipped ?? false,
+        note: note);
+  }
+
+  Future<void> _writeLog(
+    String habitId,
+    String date, {
+    required bool completed,
+    int? value,
+    required bool skipped,
+    String? note,
+  }) async {
+    final id = logIdFor(habitId, date);
+    final existing = await (_db.select(_db.habitLogs)
+          ..where((l) => l.id.equals(id)))
+        .getSingleOrNull();
+    final log = HabitLog(
+      id: id,
+      habitId: habitId,
+      date: date,
+      completed: completed,
+      note: note ?? existing?.note ?? '',
+      value: value ?? existing?.value ?? 0,
+      skipped: skipped,
+      updatedAt: _now(),
+      deletedAt: null,
+    );
+    await _db
+        .into(_db.habitLogs)
+        .insertOnConflictUpdate(log.toCompanion(SyncStatus.pending));
+  }
+
+  // ---- mood ----
+
+  /// Records today's mood (1..5). Creates the hidden mood habit on first use.
+  Future<void> setMood(String date, int mood) async {
+    if (mood < 1 || mood > 5) throw ArgumentError.value(mood, 'mood', '1..5');
+    final have = await (_db.select(_db.habits)
+          ..where((h) => h.id.equals(moodHabitId)))
+        .getSingleOrNull();
+    if (have == null) {
+      final t = _now();
+      await _db.into(_db.habits).insert(Habit(
+            id: moodHabitId,
+            name: 'Mood',
+            kind: HabitKind.count,
+            target: 5,
+            category: moodCategory,
+            createdAt: t,
+            updatedAt: t,
+          ).toCompanion(SyncStatus.pending));
+    }
+    await _writeLog(moodHabitId, date,
+        completed: true, value: mood, skipped: false);
+  }
+
+  // ---- goals ----
+
+  Future<Goal> createGoal({
+    required String title,
+    String? habitId,
+    String unit = '',
+    required int targetValue,
+    String? deadline,
+  }) async {
+    final now = _now();
+    final goal = Goal(
+      id: const Uuid().v4(),
+      habitId: habitId,
+      title: title.trim(),
+      unit: unit.trim(),
+      targetValue: targetValue.clamp(1, 10000000),
+      deadline: deadline,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _db.into(_db.goals).insert(goal.toCompanion(SyncStatus.pending));
+    return goal;
+  }
+
+  Future<void> updateGoal(Goal goal) =>
+      (_db.update(_db.goals)..where((g) => g.id.equals(goal.id))).write(goal
+          .copyWith(title: goal.title.trim(), updatedAt: _now())
+          .toCompanion(SyncStatus.pending));
+
+  Future<void> deleteGoal(String goalId) {
+    final now = _now();
+    return (_db.update(_db.goals)..where((g) => g.id.equals(goalId))).write(
+        GoalsCompanion(
+            deletedAt: Value(now),
+            updatedAt: Value(now),
+            syncStatus: const Value(SyncStatus.pending)));
+  }
 
   /// Create or update the log for [habitId] on [date] ('yyyy-MM-dd').
   Future<void> setLog({
@@ -121,6 +413,8 @@ class HabitRepository {
       date: date,
       completed: completed,
       note: note ?? existing?.note ?? '',
+      value: existing?.value ?? 0,
+      skipped: false,
       updatedAt: _now(),
       deletedAt: null, // writing a log un-deletes it
     );

@@ -32,11 +32,8 @@ class _DailyLogScreenState extends ConsumerState<DailyLogScreen> {
       builder: (_) => _NoteDialog(habitName: h.name, initial: log?.note ?? ''),
     );
     if (saved == null) return;
-    await ref.read(habitRepositoryProvider).setLog(
-        habitId: h.id,
-        date: dateKey(day),
-        completed: log?.completed ?? false,
-        note: saved);
+    await ref.read(habitRepositoryProvider).setNote(
+        habitId: h.id, date: dateKey(day), note: saved);
   }
 
   @override
@@ -84,23 +81,67 @@ class _DailyLogScreenState extends ConsumerState<DailyLogScreen> {
                     final h = scheduled[i];
                     final log = index['${h.id}|$key'];
                     final done = log?.completed ?? false;
+                    final repo = ref.read(habitRepositoryProvider);
+                    final skipped = log?.skipped ?? false;
+                    final step = h.kind == HabitKind.duration ? 5 : 1;
+                    final unit = h.kind == HabitKind.duration ? 'min' : h.unit;
                     return Card(
                       child: ListTile(
-                        leading: Checkbox(
-                          value: done,
-                          activeColor: habitColor(h.color),
-                          onChanged: (v) => ref.read(habitRepositoryProvider).setLog(
-                              habitId: h.id, date: key, completed: v ?? false),
-                        ),
-                        title: Text(h.name),
-                        subtitle: (log?.note.isNotEmpty ?? false) ? Text(log!.note) : null,
-                        trailing: IconButton(
-                          tooltip: 'Add note',
-                          icon: Icon((log?.note.isNotEmpty ?? false)
-                              ? Icons.sticky_note_2
-                              : Icons.sticky_note_2_outlined),
-                          onPressed: () => _editNote(h, log),
-                        ),
+                        leading: h.isMeasured
+                            ? SizedBox(
+                                width: 56,
+                                child: Text('${log?.value ?? 0}/${h.target}',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: done ? habitColor(h.color) : null)),
+                              )
+                            : Checkbox(
+                                value: done,
+                                activeColor: habitColor(h.color),
+                                onChanged: skipped
+                                    ? null
+                                    : (v) => repo.setLog(
+                                        habitId: h.id,
+                                        date: key,
+                                        completed: v ?? false),
+                              ),
+                        title: Text('${h.icon} ${h.name}'.trim()),
+                        subtitle: Text([
+                          if (h.isMeasured) unit,
+                          if (skipped) 'skipped',
+                          if (log?.note.isNotEmpty ?? false) log!.note,
+                        ].where((e) => e.isNotEmpty).join(' · ')),
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (h.isMeasured) ...[
+                            IconButton(
+                                tooltip: 'Less',
+                                icon: const Icon(Icons.remove_circle_outline),
+                                onPressed: () => repo.addValue(
+                                    habitId: h.id, date: key, delta: -step)),
+                            IconButton(
+                                tooltip: 'More',
+                                icon: const Icon(Icons.add_circle_outline),
+                                onPressed: () => repo.addValue(
+                                    habitId: h.id, date: key, delta: step)),
+                          ],
+                          PopupMenuButton<String>(
+                            onSelected: (v) {
+                              if (v == 'note') _editNote(h, log);
+                              if (v == 'skip') {
+                                repo.setSkipped(
+                                    habitId: h.id, date: key, skipped: !skipped);
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(
+                                  value: 'note', child: Text('Edit note')),
+                              PopupMenuItem(
+                                  value: 'skip',
+                                  child: Text(skipped ? 'Remove skip' : 'Skip this day')),
+                            ],
+                          ),
+                        ]),
                       ),
                     );
                   },
